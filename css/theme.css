@@ -1,0 +1,128 @@
+:root {
+    /* Crypto-Gold Theme (default) */
+    --bg-primary: #0d1b2a;
+    --bg-secondary: #1b263b;
+    --text-primary: #fefae0;
+    --text-muted: #95a5a6;
+    --accent-gold: #f4d03f;
+    --accent-green: #2ecc71;
+    --accent-red: #e74c3c;
+    --card-bg: rgba(255, 255, 255, 0.08);
+    --sidebar-width: 260px;
+    
+    font-family: 'Segoe UI', system-ui, sans-serif;
+}
+
+[data-theme="light"] {
+    /* Light Office Theme */
+    --bg-primary: #F4F6F9;
+    --bg-secondary: #FFFFFF;
+    --text-primary: #1E2329;
+    --text-muted: #68717D;
+    --accent-gold: #E0A800;
+    --accent-green: #0ECB81;
+    --accent-red: #F6465D;
+    --card-bg: rgba(0, 0, 0, 0.03);
+}
+
+body {
+    margin: 0; background: var(--bg-primary); color: var(--text-primary);
+    transition: background-color 0.3s, color 0.3s;
+}
+
+/* Sidebar */
+.sidebar {
+    position: fixed; left: -100%; top: 0; bottom: 0; width: var(--sidebar-width);
+    background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+    transition: left 0.3s ease;
+    z-index: 1000;
+}
+
+.sidebar.open { left: 0; }
+
+.sidebar-header {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);
+}
+
+/* Theme toggle button */
+.theme-toggle {
+    background: var(--card-bg); border: none; width: 44px; height: 44px;
+    border-radius: 50%; cursor: pointer; display: flex; align-items: center;
+    justify-content: center; font-size: 20px; transition: transform 0.3s;
+}
+.theme-toggle:hover { transform: scale(1.1); }
+
+.tab-nav {
+    margin-top: 24px; display: flex; flex-direction: column; gap: 8px;
+}
+
+.tab-item {
+    padding: 16px 20px; border-radius: 12px; cursor: pointer;
+    background: var(--card-bg); transition: all 0.2s;
+}
+
+.tab-item:hover { background: rgba(255,255,255,0.15); }
+.tab-item.active {
+    background: linear-gradient(90deg, var(--accent-gold) 0%, transparent 100%);
+    color: #0d1b2a; font-weight: bold;
+}
+
+/* Main content */
+.app-content { margin-left: var(--sidebar-width); padding: 32px; min-height: 100vh;
+}
+
+.tab-content {
+    display: none; animation: fadeIn 0.4s ease;
+}
+.tab-content.active { display: block; }
+
+@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+
+/* Cards */
+.cards-grid {
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;
+    margin-top: 32px;
+}
+
+.card {
+    background: var(--card-bg); border-radius: 16px; padding: 24px;
+    border: 1px solid rgba(255,255,255,0.08);
+    transition: transform 0.3s, box-shadow 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-6px); 
+    box-shadow: 0 10px 40px rgba(244,208,63,0.2);
+}
+
+.btn-primary {
+    background: linear-gradient(90deg, var(--accent-gold), #d4a72a);
+    color: #0d1b2a; border: none; padding: 14px 28px;
+    border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 16px;
+}
+
+/* Pulse bar */
+.pulse-bar {
+    background: linear-gradient(90deg, var(--accent-green), transparent);
+    height: 48px; border-radius: 24px; display: flex; align-items: center;
+    justify-content: center; color: #fff; font-size: 24px; font-weight: bold;
+}
+
+/* PIN box */
+.pin-box {
+    background: rgba(0,0,0,0.3); padding: 16px; border-radius: 12px;
+    font-family: monospace; font-size: 24px; letter-spacing: 8px;
+    text-align: center; margin-top: 16px; color: var(--accent-gold);
+}
+
+/* Modal */
+dialog::backdrop { background: rgba(0,0,0,0.7); }
+dialog h3 { margin-top: 0; }
+dialog form label { display: block; margin-top: 16px; color: var(--text-muted);
+}
+dialog input { width: 90%; padding: 12px; border-radius: 8px;
+    background: var(--bg-secondary); border: 1px solid rgba(255,255,255,0.1);
+    color: white; margin-top: 8px;}
+
+.mt-4 { margin-top: 16px; }
