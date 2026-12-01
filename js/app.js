@@ -155,30 +155,53 @@ function openBottomSheet(member) {
     if (!bottomSheet || !member) return;
 
     const isMe = String(member.telegram_id) === String(getTgUserId());
-    cardEl = document.getElementById('friendCardContainer'); bottomSheet.querySelector('div[style*="background"]');
+    const cardEl = document.getElementById('friendCardContainer') || bottomSheet.querySelector('article');
 
     if (cardEl) {
         if (isMe) {
+            const wCost = member.wish_cost || 10;
+            const totalS = member.total_supply ?? 100;
+            const inM = member.in_market ?? 20;
+            const inV = member.in_vault ?? 80;
+            const spo5Cost = Math.round((member.share_price || 10) * 3 * 5);
+
+            const issueBtnHtml = inV > 0
+                ? `<button onclick="issueMyShares('release', ${Math.min(10, inV)})" style="width:100%;padding:12px;border-radius:10px;border:1px solid #0B0E11;background:transparent;color:#0B0E11;font-weight:bold;font-size:14px;cursor:pointer;margin-top:8px">
+                       📤 Выставить из сейфа (+${Math.min(10, inV)} шт., бесплатно)
+                   </button>`
+                : `<button onclick="issueMyShares('spo', 5)" style="width:100%;padding:12px;border-radius:10px;border:1px solid #0B0E11;background:transparent;color:#0B0E11;font-weight:bold;font-size:14px;cursor:pointer;margin-top:8px">
+                       🏛 Допэмиссия (+5 шт. за ${spo5Cost} TRS • тариф ×3)
+                   </button>`;
+
             cardEl.innerHTML = `
-                <h2 style="margin:0 0 8px 0;color:#0B0E11">${member.avatar_url || '🚀'} ${member.nickname} (Ваш профиль)</h2>
-                <p style="margin:0 0 12px 0;color:#1E2329;font-size:14px">
-                    Текущий курс ваших акций: <b>${member.share_price || '10.0'} TRS</b><br>
-                    Укажите, что вы обязуетесь сделать за <b>10 ваших акций</b>:
+                <h2 style="margin:0 0 6px 0;color:#0B0E11">${member.avatar_url || '🚀'} ${member.nickname} (Ваш профиль)</h2>
+                <p style="margin:0 0 10px 0;color:#1E2329;font-size:13px;line-height:1.4">
+                    Курс: <b>${member.share_price || '10.0'} TRS</b> • Всего: <b>${totalS} шт.</b><br>
+                    В стакане (на продаже): <b>${inM} шт.</b> • В сейфе: <b>${inV} шт.</b>
                 </p>
-                <input type="text" id="myWishInput" value="${(member.wish && member.wish !== 'Обеспечение не задано') ? member.wish.replace(/"/g, '&quot;') : ''}"
-                       placeholder="Например: угощаю кофе / 15 мин массажа"
-                       style="width:100%;padding:12px;border-radius:10px;border:1px solid #0B0E11;background:#FFFFFF;color:#0B0E11;font-size:15px;margin-bottom:12px;box-sizing:border-box">
-                <button onclick="saveMyWish()" style="width:100%;padding:14px;border-radius:12px;border:none;background:#0B0E11;color:#F0B90B;font-weight:bold;font-size:16px;cursor:pointer">
+                <div style="display:flex;gap:8px;margin-bottom:8px">
+                    <input type="text" id="myWishInput" value="${(member.wish && member.wish !== 'Не задано' && member.wish !== 'Обеспечение не задано') ? member.wish.replace(/"/g, '&quot;') : ''}"
+                           placeholder="Обещание (напр.: угощаю кофе)"
+                           style="flex:2;padding:11px;border-radius:10px;border:1px solid #0B0E11;background:#FFFFFF;color:#0B0E11;font-size:14px;box-sizing:border-box">
+                    <input type="number" id="myWishCostInput" min="1" max="50" value="${wCost}"
+                           title="Максимум 50 акций"
+                           style="flex:1;padding:11px;border-radius:10px;border:1px solid #0B0E11;background:#FFFFFF;color:#0B0E11;font-size:14px;text-align:center;box-sizing:border-box">
+                </div>
+                <div style="font-size:11px;color:#1E2329;margin-bottom:10px">Слева — обещание, справа — цена в акциях (от 1 до 50 шт.)</div>
+                <button onclick="saveMyWish()" style="width:100%;padding:13px;border-radius:12px;border:none;background:#0B0E11;color:#F0B90B;font-weight:bold;font-size:15px;cursor:pointer">
                     💾 Сохранить обеспечение
                 </button>
+                ${issueBtnHtml}
             `;
         } else {
             const owned = member.owned_qty || 0;
+            const wCost = member.wish_cost || 10;
+            const inM = member.in_market ?? 20;
             cardEl.innerHTML = `
                 <h2 style="margin:0 0 8px 0;color:#0B0E11">${member.avatar_url || '🚀'} ${member.nickname}</h2>
                 <p style="margin:0 0 14px 0;color:#1E2329;font-size:14px;line-height:1.4">
-                    🎁 <b>Обеспечение (за 10 шт.):</b> ${member.wish || 'Не задано'}<br>
-                    💰 <b>Цена 1 акции:</b> ${member.share_price || '10.0'} TRS • <b>У вас:</b> ${owned} шт.
+                    🎁 <b>Обеспечение (за ${wCost} шт.):</b> ${member.wish || 'Не задано'}<br>
+                    💰 <b>Цена 1 акции:</b> ${member.share_price || '10.0'} TRS • <b>В стакане:</b> ${inM} шт. • <b>У вас:</b> ${owned} шт.
                 </p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <button onclick="executeTrade('${member.telegram_id}', 'buy')" style="flex:1;padding:12px;border-radius:10px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;font-size:14px;cursor:pointer">
@@ -188,7 +211,7 @@ function openBottomSheet(member) {
                         🔴 Продать (1 шт.)
                     </button>
                     <button onclick="executeTrade('${member.telegram_id}', 'redeem')" style="width:100%;padding:12px;border-radius:10px;border:none;background:#0B0E11;color:#F0B90B;font-weight:bold;font-size:14px;cursor:pointer;margin-top:4px">
-                        🎁 Обналичить (нужно 10 шт.)
+                        🎁 Обналичить (нужно ${wCost} шт.)
                     </button>
                 </div>
             `;

@@ -1,4 +1,4 @@
-// Market tab logic — REAL TRADING & WISH SETTINGS (MVP 1.1)
+// Market tab logic — REAL TRADING, WISH COST & SPO (MVP 1.1)
 const pulseBar = document.getElementById('pulseBar');
 
 async function loadMarketData(roomId) {
@@ -36,9 +36,10 @@ function renderParticipants(members) {
     listEl.innerHTML = members.map(m => {
         const isMe = String(m.telegram_id) === String(getTgUserId());
         const meBadge = isMe ? ' <span style="font-size:12px;color:var(--accent-gold)">(Вы • настроить)</span>' : '';
+        const wishCost = m.wish_cost || 10;
         const ownedBadge = (!isMe && m.owned_qty > 0)
-            ? `<div style="font-size:12px;color:var(--accent-gold);margin-top:2px">В портфеле: ${m.owned_qty} шт.</div>`
-            : '';
+            ? `<div style="font-size:12px;color:var(--accent-gold);margin-top:2px">В портфеле: ${m.owned_qty} шт. • В стакане: ${m.in_market ?? 20} шт.</div>`
+            : `<div style="font-size:11px;color:var(--text-muted);margin-top:2px">В стакане: ${m.in_market ?? 20} из ${m.total_supply ?? 100} шт.</div>`;
 
         const pct = Number(m.change_pct || 0);
         const pctColor = pct >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
@@ -51,7 +52,7 @@ function renderParticipants(members) {
                 <span style="font-size:32px">${m.avatar_url || '🚀'}</span>
                 <div>
                     <div style="font-weight:bold;font-size:16px;color:var(--text-primary)">${m.nickname}${meBadge}</div>
-                    <div style="font-size:13px;color:var(--text-muted)">🎁 ${m.wish || 'Обеспечение не задано'}</div>
+                    <div style="font-size:13px;color:var(--text-muted)">🎁 за ${wishCost} шт.: ${m.wish || 'Не задано'}</div>
                     ${ownedBadge}
                 </div>
             </div>
@@ -66,7 +67,6 @@ function renderParticipants(members) {
 async function executeTrade(issuerId, action) {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const tgId = getTgUserId();
-
     try {
         const res = await apiRequest('/market/trade', 'POST', {
             room_id: activeRoomId,
@@ -75,13 +75,11 @@ async function executeTrade(issuerId, action) {
             action: action,
             quantity: 1
         });
-
         if (res.detail) {
             alert(res.detail);
             window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('error');
             return;
         }
-
         window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
         if (action === 'redeem' && res.message) alert(res.message);
         closeBottomSheet();
@@ -95,23 +93,53 @@ async function saveMyWish() {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const tgId = getTgUserId();
     const input = document.getElementById('myWishInput');
+    const costInput = document.getElementById('myWishCostInput');
     const wishText = input ? input.value.trim() : '';
+    const wishCost = costInput ? Math.max(1, Math.min(50, Number(costInput.value) || 10)) : 10;
 
     if (!wishText) {
-        alert('Напишите, на что можно обменять 10 ваших акций (например: чашка кофе)');
+        alert('Напишите, на что можно обменять ваши акции (например: чашка кофе)');
         return;
     }
-
     try {
-        await apiRequest('/market/wish', 'POST', {
+        const res = await apiRequest('/market/wish', 'POST', {
             room_id: activeRoomId,
             telegramUserId: tgId,
-            wish: wishText
+            wish: wishText,
+            wish_cost: wishCost
         });
+        if (res.detail) {
+            alert(res.detail);
+            return;
+        }
         window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
         closeBottomSheet();
         await loadMarketData(activeRoomId);
     } catch (e) {
         alert('Ошибка сохранения: ' + e.message);
+    }
+}
+
+async function issueMyShares(mode, amount) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const tgId = getTgUserId();
+    try {
+        const res = await apiRequest('/market/issue', 'POST', {
+            room_id: activeRoomId,
+            telegramUserId: tgId,
+            amount: amount,
+            mode: mode
+        });
+        if (res.detail) {
+            alert(res.detail);
+            window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('error');
+            return;
+        }
+        window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+        alert(res.message);
+        closeBottomSheet();
+        await loadMarketData(activeRoomId);
+    } catch (e) {
+        alert('Ошибка выпуска: ' + e.message);
     }
 }
