@@ -42,13 +42,18 @@ function toggleGuestNameInput() {
 }
 
 function shareVekselInvite(vekselId, title) {
-    const url = 'https://' + 't.me/' + 'friendbirzha_bot?start=veksel_' + vekselId;
+    const botUrl = 'https://' + 't.me/' + 'friendbirzha_bot?start=veksel_' + vekselId;
     const text = encodeURIComponent(`📜 Я зафиксировал наш вексель «${title}» на Бирже Друзей! Зайди по ссылке и подтверди:`);
+    const shareUrl = 'https://' + 't.me/' + 'share/url?url=' + encodeURIComponent(botUrl) + '&text=' + text;
+
+    try {
+        navigator.clipboard?.writeText(botUrl);
+    } catch (e) {}
+
     if (window.Telegram?.WebApp?.openTelegramLink) {
-        window.Telegram.WebApp.openTelegramLink('https://' + 't.me/' + 'share/url?url=' + encodeURIComponent(url) + '&text=' + text);
+        window.Telegram.WebApp.openTelegramLink(shareUrl);
     } else {
-        navigator.clipboard?.writeText(url);
-        alert(`Ссылка на вексель скопирована:\n${url}`);
+        window.open(shareUrl, '_blank');
     }
 }
 
@@ -191,12 +196,12 @@ async function actDuel(duelId, action) {
 async function createVekselAPI() {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const debtorId = document.getElementById('vekselDebtorSelect')?.value;
-    const guestName = document.getElementById('vekselGuestNameInput')?.value.trim() || '';
+    const guestName = document.getElementById('vekselGuestNameInput')?.value.trim() || 'Друг';
     const title = document.getElementById('vekselTitleInput')?.value.trim();
     const amount = Number(document.getElementById('vekselAmountInput')?.value || 0);
 
-    if (!debtorId || !title || (debtorId === 'guest' && !guestName)) {
-        alert('Укажите друга (или его имя) и суть обязательства!');
+    if (!debtorId || !title) {
+        alert('Напишите суть обязательства (например: Должен за кофе)!');
         return;
     }
     const res = await apiRequest('/veksels/create', 'POST', {
