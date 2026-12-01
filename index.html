@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clearing Bot — MVP</title>
-    <link rel="stylesheet" href="css/theme.css?v=02">
+    <link rel="stylesheet" href="css/theme.css?v=021">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
@@ -155,7 +155,9 @@
             <!-- 2. Форма Векселя -->
             <article class="card" style="padding:16px;margin-bottom:14px">
                 <h2 style="margin:0 0 10px 0;font-size:18px;color:var(--accent-green)">📜 Выписать вексель</h2>
-                <select id="vekselDebtorSelect" style="width:100%;padding:10px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid rgba(255,255,255,0.15);margin-bottom:8px"></select>
+                <select id="vekselDebtorSelect" onchange="toggleGuestNameInput()" style="width:100%;padding:10px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid rgba(255,255,255,0.15);margin-bottom:8px"></select>
+<input type="text" id="vekselGuestNameInput" placeholder="Имя друга (например: Макс)" style="display:none;width:100%;padding:10px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid var(--accent-gold);margin-bottom:8px;box-sizing:border-box">
+
                 <input type="text" id="vekselTitleInput" placeholder="Например: Вася должен за кофе" style="width:100%;padding:10px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid rgba(255,255,255,0.15);margin-bottom:8px;box-sizing:border-box">
                 <div style="display:flex;gap:8px">
                     <input type="number" id="vekselAmountInput" value="0" min="0" placeholder="Сумма TRS (0 если без)" style="width:130px;padding:10px;border-radius:10px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid rgba(255,255,255,0.15)">
@@ -220,12 +222,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=02"></script>
-    <script src="js/api.js?v=02"></script>
-    <script src="js/app.js?v=02"></script>    
-    <script src="js/market.js?v=02"></script>
-    <script src="js/veksels.js?v=02"></script>
-    <script src="js/quiz.js?v=02"></script>
+    <script src="js/theme-switcher.js?v=021"></script>
+    <script src="js/api.js?v=021"></script>
+    <script src="js/app.js?v=021"></script>    
+    <script src="js/market.js?v=021"></script>
+    <script src="js/veksels.js?v=021"></script>
+    <script src="js/quiz.js?v=021"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
