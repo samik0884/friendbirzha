@@ -368,8 +368,11 @@ data-theme="light" .sidebar {
 /* ===== ПОЛНОЦЕННАЯ СВЕТЛАЯ ТЕМА (ДНЕВНОЙ БИНАНС) ===== */
 html[data-theme="light"],
 html[data-theme="light"] body,
-[data-theme="light"] body {
+body[data-theme="light"],
+[data-theme="light"] .app-content,
+[data-theme="light"] .app-sections {
     background: #EEF1F5 !important;
+    background-color: #EEF1F5 !important;
     background-image: none !important;
     color: #1E2329 !important;
 }
