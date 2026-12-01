@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Биржа друзей</title>
-    <link rel="stylesheet" href="css/theme.css?v=03333">
+    <link rel="stylesheet" href="css/theme.css?v=03336">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
@@ -39,9 +39,10 @@
         </header>
         <nav id="tabNav" class="tab-nav">
             <div class="tab-item" data-tab="market"><span>🏠 Главная и чат</span></div>
-            <div class="tab-item" data-tab="veksels"><span>📋 Долги, Дуэли & Сборы</span></div>
+            <div class="tab-item" data-tab="createAction"><span>📋 Долги, Дуэли & Сборы</span></div>
             <div class="tab-item" data-tab="quiz"><span>🧠 Турнир дня</span></div>
-        </nav>
+</nav>
+
     </aside>
 
         <!-- Основная секция с экранами -->
@@ -149,61 +150,58 @@
 
         <!-- Доска событий и долгов с фильтром по инструментам -->
         <section id="vekselsTab" class="tab-content">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-                <h2 style="margin:0;font-size:20px">📋 События и долги</h2>
-                <button onclick="backToHomeTab()" style="background:none;border:1px solid var(--accent-gold);color:var(--accent-gold);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">← На главную</button>
-            </div>
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+        <h2 style="margin:0;font-size:20px">📋 События и долги</h2>
+        <button onclick="backToHomeTab()" style="background:none;border:1px solid var(--accent-gold);color:var(--accent-gold);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">← На главную</button>
+    </div>
 
-            <!-- Фильтр по инструментам -->
-            <select id="instrumentFilterSelect" onchange="applyInstrumentFilter()" style="width:100%;padding:11px;border-radius:10px;margin-bottom:10px;font-weight:bold">
-                <option value="all">🔎 Все инструменты (Векселя, Дуэли, Сборы)</option>
-                <option value="veksel">📜 Векселя (долговые расписки)</option>
-                <option value="obligation">🎁 Обязательства (по акциям)</option>
-                <option value="duel">⚔️ Дуэли (споры на TRS)</option>
-                <option value="event">🎯 Общие сборы</option>
-            </select>
+    <select id="instrumentFilterSelect" onchange="applyInstrumentFilter()" style="width:100%;padding:11px;border-radius:10px;margin-bottom:12px;font-weight:bold">
+        <option value="all">🔎 Все инструменты (Векселя, Дуэли, Сборы)</option>
+        <option value="veksel">📜 Векселя (долговые расписки)</option>
+        <option value="obligation">🎁 Обязательства (по акциям)</option>
+        <option value="duel">⚔️ Дуэли (споры на TRS)</option>
+        <option value="event">🎯 Общие сборы</option>
+    </select>
 
-            <!-- Кнопки быстрого создания -->
-            <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:12px">
-                <button onclick="toggleCreateBox('boxDuel')" class="btn-primary" style="padding:9px 4px;font-size:13px">⚔️ + Дуэль</button>
-                <button onclick="toggleCreateBox('boxVeksel')" class="btn-primary" style="padding:9px 4px;font-size:13px">📜 + Вексель</button>
-                <button onclick="toggleCreateBox('boxEvent')" class="btn-primary" style="padding:9px 4px;font-size:13px">🎯 + Сбор</button>
-            </div>
+    <div id="obligationsBoard"></div>
+</section>
 
-            <!-- Свёрнутые формы создания -->
-            <article id="boxDuel" class="card create-box" style="display:none;padding:14px;margin-bottom:12px">
-                <h3 style="margin:0 0 8px 0;font-size:16px">⚔️ Вызвать на дуэль</h3>
-                <select id="duelOpponentSelect" style="width:100%;padding:10px;border-radius:10px;margin-bottom:8px"></select>
-                <input type="text" id="duelConditionInput" placeholder="Условие: Кто больше отожмётся" style="width:100%;padding:10px;border-radius:10px;margin-bottom:8px">
-                <div style="display:flex;gap:8px">
-                    <input type="number" id="duelStakeInput" value="50" min="1" style="width:110px;padding:10px;border-radius:10px">
-                    <button onclick="createDuelAPI()" class="btn-primary" style="flex:1;padding:10px">Бросить вызов</button>
-                </div>
-            </article>
 
-            <article id="boxVeksel" class="card create-box" style="display:none;padding:14px;margin-bottom:12px">
-                <h3 style="margin:0 0 8px 0;font-size:16px">📜 Выписать вексель</h3>
-                <select id="vekselDebtorSelect" style="width:100%;padding:10px;border-radius:10px;margin-bottom:8px"></select>
-                <input type="text" id="vekselTitleInput" placeholder="Например: Должен за кофе" style="width:100%;padding:10px;border-radius:10px;margin-bottom:8px">
-                <div style="display:flex;gap:8px">
-                    <input type="number" id="vekselAmountInput" value="0" min="0" placeholder="TRS (0 если без)" style="width:120px;padding:10px;border-radius:10px">
-                    <button onclick="createVekselAPI()" class="btn-primary" style="flex:1;padding:10px">Зафиксировать</button>
-                </div>
-            </article>
+<section id="createActionTab" class="tab-content">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 style="margin:0;font-size:20px">📋 Создать событие</h2>
+        <button onclick="backToHomeTab()" style="background:none;border:1px solid var(--accent-gold);color:var(--accent-gold);border-radius:8px;padding:6px 10px;font-size:12px;cursor:pointer">← На главную</button>
+    </div>
 
-            <article id="boxEvent" class="card create-box" style="display:none;padding:14px;margin-bottom:12px">
-                <h3 style="margin:0 0 8px 0;font-size:16px">🎯 Создать общий сбор</h3>
-                <input type="text" id="eventTitleInput" placeholder="Сбор в баре в 20:00" style="width:100%;padding:10px;border-radius:10px;margin-bottom:8px">
-                <div style="display:flex;gap:8px">
-                    <input type="datetime-local" id="eventTimeInput" style="flex:1;padding:10px;border-radius:10px">
-                    <button onclick="createEventAPI()" class="btn-primary" style="padding:10px 14px">Создать</button>
-                </div>
-            </article>
+    <article id="boxDuel" class="card" style="padding:16px;margin-bottom:14px">
+        <h3 style="margin:0 0 10px 0;font-size:17px;color:var(--accent-gold)">⚔️ Вызвать на дуэль</h3>
+        <select id="duelOpponentSelect" style="width:100%;padding:11px;border-radius:10px;margin-bottom:8px"></select>
+        <input type="text" id="duelConditionInput" placeholder="Условие: Кто больше отожмётся" style="width:100%;padding:11px;border-radius:10px;margin-bottom:8px">
+        <div style="display:flex;gap:8px">
+            <input type="number" id="duelStakeInput" value="50" min="1" style="width:110px;padding:11px;border-radius:10px">
+            <button onclick="createDuelAPI()" class="btn-primary" style="flex:1;padding:11px">⚔️ Бросить вызов</button>
+        </div>
+    </article>
 
-            <!-- Живая доска сразу сверху -->
-            <div id="obligationsBoard"></div>
-        </section>
+    <article id="boxVeksel" class="card" style="padding:16px;margin-bottom:14px">
+        <h3 style="margin:0 0 10px 0;font-size:17px;color:var(--accent-green)">📜 Выписать вексель</h3>
+        <select id="vekselDebtorSelect" style="width:100%;padding:11px;border-radius:10px;margin-bottom:8px"></select>
+        <input type="text" id="vekselTitleInput" placeholder="Например: Должен за кофе" style="width:100%;padding:11px;border-radius:10px;margin-bottom:8px">
+        <div style="display:flex;gap:8px">
+            <input type="number" id="vekselAmountInput" value="0" min="0" placeholder="TRS (0 если без)" style="width:120px;padding:11px;border-radius:10px">
+            <button onclick="createVekselAPI()" class="btn-primary" style="flex:1;padding:11px">📜 Зафиксировать</button>
+        </div>
+    </article>
 
+    <article id="boxEvent" class="card" style="padding:16px;margin-bottom:14px">
+        <h3 style="margin:0 0 10px 0;font-size:17px;color:#60A5FA">🎯 Создать общий сбор</h3>
+        <input type="text" id="eventTitleInput" placeholder="Сбор в баре в 20:00" style="width:100%;padding:11px;border-radius:10px;margin-bottom:8px">
+        <div style="display:flex;gap:8px">
+            <input type="datetime-local" id="eventTimeInput" style="flex:1;padding:11px;border-radius:10px">
+            <button onclick="createEventAPI()" class="btn-primary" style="padding:11px 16px">🎯 Создать</button>
+        </div>
+    </article>
+</section>
 
         <!-- Veksels + Events Tab -->
         
@@ -251,12 +249,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=03333"></script>
-    <script src="js/api.js?v=03333"></script>
-    <script src="js/app.js?v=03333"></script>    
-    <script src="js/market.js?v=03333"></script>
-    <script src="js/veksels.js?v=03333"></script>
-    <script src="js/quiz.js?v=03333"></script>
+    <script src="js/theme-switcher.js?v=03336"></script>
+    <script src="js/api.js?v=03336"></script>
+    <script src="js/app.js?v=03336"></script>    
+    <script src="js/market.js?v=03336"></script>
+    <script src="js/veksels.js?v=03336"></script>
+    <script src="js/quiz.js?v=03336"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
