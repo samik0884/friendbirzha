@@ -122,25 +122,88 @@ function renderObligationsBoard(data, tgId) {
         });
     }
 
-    // 3. Общие сборы
+        // 3. Общие сборы
     const events = data.events || [];
     if (events.length) {
         html += `<h3 style="margin:16px 0 8px;color:var(--text-primary)">🎯 Общие сборы (${events.length})</h3>`;
+        const now = new Date();
         events.forEach(ev => {
-            const isCreator = String(ev.creator_id) === tgId;
-            const pinBadge = isCreator ? `<div style="color:#F0B90B;font-weight:bold;margin-top:4px">🔑 PIN для друзей: ${ev.pin_code}</div>` : '';
+            const isHost = String(ev.creator_id) === tgId;
+            const isPendingHost = String(ev.pending_host_id) === tgId;
+            const myStatus = (ev.rsvp_map && ev.rsvp_map[tgId]) || 'none';
+            const startDt = ev.event_time ? new Date(ev.event_time) : null;
+            const started = !startDt || isNaN(startDt.getTime()) || now >= startDt;
+            const timeStr = startDt && !isNaN(startDt.getTime())
+                ? startDt.toLocaleString('ru-RU', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })
+                : 'Сейчас';
+            const goingStr = (ev.going_list && ev.going_list.length) ? ev.going_list.join(', ') : 'Пока никого';
+
+            let controlsHtml = '';
+            if (isPendingHost) {
+                controlsHtml = `
+                    <div style="background:rgba(240,185,11,0.15);padding:10px;border-radius:8px;margin-top:8px">
+                        <div style="font-size:13px;color:var(--accent-gold);margin-bottom:6px">👑 Вам передают права организатора!</div>
+                        <div style="display:flex;gap:8px">
+                            <button onclick="hostEventAction(${ev.id}, 'accept_host')" style="flex:1;padding:8px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">✅ Подтвердить</button>
+                            <button onclick="hostEventAction(${ev.id}, 'decline_host')" style="padding:8px 12px;border-radius:8px;border:none;background:#F6465D;color:#fff;cursor:pointer">✕</button>
+                        </div>
+                    </div>`;
+            } else if (isHost) {
+                const others = roomMembersCache.filter(m => String(m.telegram_id) !== tgId);
+                const opts = others.map(m => `<option value="${m.telegram_id}">${m.nickname}</option>`).join('');
+                const pinBtnStyle = started
+                    ? 'background:#F0B90B;color:#0B0E11;cursor:pointer'
+                    : 'background:rgba(255,255,255,0.1);color:var(--text-muted);cursor:not-allowed';
+                const transferHtml = opts ? `
+                    <div style="display:flex;gap:6px;margin-top:8px">
+                        <select id="transferSel_${ev.id}" style="flex:1;padding:8px;border-radius:8px;background:var(--bg-secondary);color:var(--text-primary);border:1px solid rgba(255,255,255,0.15)">${opts}</select>
+                        <button onclick="transferEventHost(${ev.id})" style="padding:8px 10px;border-radius:8px;border:1px solid var(--accent-gold);background:transparent;color:var(--accent-gold);font-size:12px;cursor:pointer">👑 Назначить другого</button>
+                    </div>` : '';
+
+                controlsHtml = `
+                    <button onclick="hostEventAction(${ev.id}, 'reveal_pin')" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;border:none;font-weight:bold;${pinBtnStyle}">
+                        🔑 Показать PIN-код ${started ? '(+100 TRS и +2%)' : '(доступно после старта)'}
+                    </button>
+                    ${transferHtml}`;
+            } else if (myStatus === 'checked_in') {
+                controlsHtml = `<div style="margin-top:8px;color:var(--accent-green);font-weight:bold;font-size:13px">✅ Вы подтвердили присутствие (+2% к курсу)</div>`;
+            } else if (myStatus === 'going') {
+                controlsHtml = `
+                    <div style="display:flex;gap:8px;margin-top:8px">
+                        <button onclick="clickArrived(${ev.id}, ${started})" style="flex:1;padding:9px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">📍 Я пришёл</button>
+                        <button onclick="rsvpEvent(${ev.id}, 'cancel_going')" style="padding:9px 10px;border-radius:8px;border:none;background:#F6465D;color:#fff;font-size:12px;cursor:pointer">✕ У меня не получилось</button>
+                    </div>
+                    <div id="pinBox_${ev.id}" style="display:none;margin-top:8px;gap:8px">
+                        <input type="text" id="pinInput_${ev.id}" maxlength="4" placeholder="4-значный PIN" style="width:120px;padding:8px;border-radius:8px;border:1px solid var(--accent-gold);background:var(--bg-secondary);color:var(--text-primary)">
+                        <button onclick="checkinEvent(${ev.id})" style="padding:8px 14px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">Ввести</button>
+                    </div>`;
+            } else if (myStatus === 'declined') {
+                controlsHtml = `
+                    <button onclick="rsvpEvent(${ev.id}, 'not_leaving')" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:1px solid var(--accent-gold);background:transparent;color:var(--accent-gold);font-weight:bold;cursor:pointer">
+                        🍻 Я друзей не бросаю
+                    </button>
+                    <div id="pinBox_${ev.id}" style="display:none;margin-top:8px;gap:8px">
+                        <input type="text" id="pinInput_${ev.id}" maxlength="4" placeholder="4-значный PIN" style="width:120px;padding:8px;border-radius:8px;border:1px solid var(--accent-gold);background:var(--bg-secondary);color:var(--text-primary)">
+                        <button onclick="checkinEvent(${ev.id})" style="padding:8px 14px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">Ввести</button>
+                    </div>`;
+            } else {
+                controlsHtml = `
+                    <div style="display:flex;gap:8px;margin-top:8px">
+                        <button onclick="rsvpEvent(${ev.id}, 'going')" style="flex:1;padding:9px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">✅ Я приду</button>
+                        <button onclick="rsvpEvent(${ev.id}, 'declined')" style="flex:1;padding:9px;border-radius:8px;border:1px solid var(--text-muted);background:transparent;color:var(--text-primary);cursor:pointer">❌ Не приду</button>
+                    </div>`;
+            }
+
             html += `
-            <article class="card" style="padding:14px;margin-bottom:10px">
-                <div style="font-weight:bold">🎯 ${ev.title} (Организатор: ${ev.creator_name})</div>
-                <div style="font-size:12px;color:var(--text-muted)">Отметились: ${ev.checkins || 0} чел. • Бонус +2% к курсу</div>
-                ${pinBadge}
-                <div style="display:flex;gap:8px;margin-top:8px">
-                    <input type="text" id="pinInput_${ev.id}" maxlength="4" placeholder="4-значный PIN" style="width:120px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:var(--bg-secondary);color:var(--text-primary)">
-                    <button onclick="checkinEvent(${ev.id})" style="padding:8px 14px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">Я пришёл!</button>
-                </div>
+            <article class="card" style="padding:14px;margin-bottom:10px;border-left:4px solid #3B82F6">
+                <div style="font-weight:bold">🎯 ${ev.title}</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">🕒 Начало: <b>${timeStr}</b> • Организатор: ${ev.creator_name}</div>
+                <div style="font-size:13px;color:var(--text-primary);margin-top:6px">👥 Подписались: <b>${goingStr}</b></div>
+                ${controlsHtml}
             </article>`;
         });
     }
+
 
     if (!html) {
         html = '<p style="color:var(--text-muted);text-align:center;margin-top:20px">Пока нет активных дуэлей, векселей или сборов. Создайте первый выше!</p>';
@@ -241,19 +304,77 @@ async function closeVeksel(vekselId) {
 async function createEventAPI() {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const title = document.getElementById('eventTitleInput')?.value.trim();
-    if (!title) return alert('Введите название сбора!');
+    const rawTime = document.getElementById('eventTimeInput')?.value || '';
+    if (!title || !rawTime) return alert('Укажите описание сбора и дату/время начала!');
+    const isoTime = new Date(rawTime).toISOString();
+
     const res = await apiRequest('/events/create', 'POST', {
         room_id: activeRoomId,
         creator_id: getTgUserId(),
-        title: title
+        title: title,
+        event_time_iso: isoTime
     });
     if (res.detail) return alert(res.detail);
     document.getElementById('eventTitleInput').value = '';
-    alert(`🎯 Сбор создан! Ваш PIN-код для друзей: ${res.pin_code}`);
+    document.getElementById('eventTimeInput').value = '';
+    alert('🎯 Сбор создан и отправлен участникам!');
+    await loadVekselsAndDuels();
+}
+
+function clickArrived(eventId, started) {
+    if (!started) {
+        alert('⏳ Сбор ещё не начался! Вы сможете подтвердить явку по PIN-коду после времени старта.');
+        return;
+    }
+    const box = document.getElementById(`pinBox_${eventId}`);
+    if (box) box.style.display = 'flex';
+}
+
+async function rsvpEvent(eventId, action) {
+    const res = await apiRequest('/events/rsvp', 'POST', {
+        event_id: eventId,
+        user_id: getTgUserId(),
+        action: action
+    });
+    if (res.detail) return alert(res.detail);
+    if (res.open_pin) {
+        const box = document.getElementById(`pinBox_${eventId}`);
+        if (box) box.style.display = 'flex';
+        return;
+    }
+    if (res.message && action === 'not_leaving') alert(res.message);
+    await loadVekselsAndDuels();
+}
+
+async function hostEventAction(eventId, action) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const res = await apiRequest('/events/host', 'POST', {
+        event_id: eventId,
+        actor_id: getTgUserId(),
+        action: action
+    });
+    if (res.detail) return alert(res.detail);
+    if (res.message) alert(res.message);
+    await loadVekselsAndDuels();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+async function transferEventHost(eventId) {
+    const targetId = document.getElementById(`transferSel_${eventId}`)?.value;
+    if (!targetId) return;
+    const res = await apiRequest('/events/host', 'POST', {
+        event_id: eventId,
+        actor_id: getTgUserId(),
+        target_user_id: targetId,
+        action: 'transfer'
+    });
+    if (res.detail) return alert(res.detail);
+    if (res.message) alert(res.message);
     await loadVekselsAndDuels();
 }
 
 async function checkinEvent(eventId) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const pin = document.getElementById(`pinInput_${eventId}`)?.value.trim();
     if (!pin) return alert('Введите 4-значный PIN-код!');
     const res = await apiRequest('/events/checkin', 'POST', {
@@ -264,15 +385,5 @@ async function checkinEvent(eventId) {
     if (res.detail) return alert(res.detail);
     alert(res.message);
     await loadVekselsAndDuels();
-}
-
-function quickDuelWithMember(opponentId) {
-    closeBottomSheet();
-    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
-    document.getElementById('vekselsTab').classList.add('active');
-    loadVekselsAndDuels().then(() => {
-        const sel = document.getElementById('duelOpponentSelect');
-        if (sel) sel.value = String(opponentId);
-        document.getElementById('duelConditionInput')?.focus();
-    });
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
 }
