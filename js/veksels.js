@@ -30,10 +30,8 @@ function fillSelectsWithMembers() {
     if (duelSel) duelSel.innerHTML = optsHtml;
     if (vekselSel) {
         vekselSel.innerHTML = optsHtml + `<option value="guest">➕ Другой друг (отправить в Telegram)</option>`;
-        toggleGuestNameInput();
     }
 }
-
 function toggleGuestNameInput() {
     const sel = document.getElementById('vekselDebtorSelect');
     const guestInput = document.getElementById('vekselGuestNameInput');
@@ -196,7 +194,6 @@ async function actDuel(duelId, action) {
 async function createVekselAPI() {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const debtorId = document.getElementById('vekselDebtorSelect')?.value;
-    const guestName = document.getElementById('vekselGuestNameInput')?.value.trim() || 'Друг';
     const title = document.getElementById('vekselTitleInput')?.value.trim();
     const amount = Number(document.getElementById('vekselAmountInput')?.value || 0);
 
@@ -204,17 +201,18 @@ async function createVekselAPI() {
         alert('Напишите суть обязательства (например: Должен за кофе)!');
         return;
     }
+
     const res = await apiRequest('/veksels/create', 'POST', {
         room_id: activeRoomId,
         debtor_id: debtorId,
-        guest_name: guestName,
+        guest_name: 'Друг из Telegram',
         creditor_id: String(getTgUserId()),
         title: title,
         amount_trs: amount
     });
+
     if (res.detail) return alert(res.detail);
     document.getElementById('vekselTitleInput').value = '';
-    if (document.getElementById('vekselGuestNameInput')) document.getElementById('vekselGuestNameInput').value = '';
 
     await loadVekselsAndDuels();
     if (res.is_guest && res.veksel_id) {
@@ -223,7 +221,6 @@ async function createVekselAPI() {
         alert('📜 Вексель отправлен другу на подтверждение!');
     }
 }
-
 async function confirmVeksel(vekselId, accept) {
     const res = await apiRequest('/veksels/confirm', 'POST', {
         veksel_id: vekselId,
