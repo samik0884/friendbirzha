@@ -7,25 +7,38 @@
     <link rel="stylesheet" href="css/theme.css">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
-<body class="body">
+<body>
+<header class="app-header">
+    <button id="openSidebar" class="menu-btn">☰</button>
+    <span id="currentRoomTitle" style="flex:1;text-align:center;color:var(--accent-gold);font-weight:bold;font-size:18px;">Биржа друзей</span>
+    <div style="display:flex;gap:12px;align-items:center">
+        <span id="userBalance" style="color:white;font-weight:bold">102.5 CR</span>
+        <button id="themeToggle" class="theme-toggle">🌙</button>
+    </div>
+</header>
+
+<main id="appContent" class="app-content">
+
+    <!-- Затемнение фона при открытой шторке -->
+    <div id="overlay" class="overlay"></div>
+
     <!-- Левая шторка (sidebar) -->
     <aside id="sidebar" class="sidebar closed">
         <header class="sidebar-header">
-            <h2>CLEARING BOT</h2>
-            <div style="display:flex;gap:8px"></div>
+            <h2 style="margin:0;font-size:18px">CLEARING BOT</h2>
             <button id="closeSidebar">✕</button>
         </header>
         
         <nav id="tabNav" class="tab-nav">
             <!-- Вкладка 1: Участники (Market) -->
-            <div class="tab-item active" data-tab="market">
+            <div class="tab-item" data-tab="market">
                 <span>📊 Биржа</span>
             </div>
             
             <!-- Вкладка 2: Векселя + Сборы -->
             <div class="tab-item" data-tab="veksels">
                 <span>💰 Векселя
-                    <button id="openEventModal">+ Сбор</button>
+                    <button id="openEventModal" style="margin-left:8px;font-size:14px;opacity:0.7">+ Сбор</button>
                 </span>
             </div>
             
@@ -36,15 +49,84 @@
         </nav>
     </aside>
 
-    <!-- Основной контент -->
-    <main id="appContent" class="app-content">
+        <!-- Основная секция с экранами -->
+    <div class="app-sections">
+        <!-- Экран старта (по умолчанию активен для новых игроков) -->
+        <section id="onboardingTab" class="tab-content active">
+            <!-- Показываем только при необходимости -->
+            <div style="max-width:480px;width:100%;background:var(--card-bg);border-radius:24px;padding:32px;border:1px solid rgba(255,255,255,0.08)"
+                 style="background:linear-gradient(135deg,var(--bg-secondary),var(--bg-primary));">
+                
+                <h1 style="margin-top:0;text-align:center;color:var(--accent-gold);font-size:28px;margin-bottom:16px">🚀 Добро пожаловать на биржу друзей!</h1>
+                <p style="text-align:center;color:var(--text-muted);margin-bottom:32px;font-size:16px">Создайте свой профиль и выберите шаблон аватарки для своей биржи.</p>
+
+                <!-- Шаг 1: Никнейм -->
+                <div id="onboardingStep1">
+                    <label style="display:block;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Ваш ник (до 15 символов)</label>
+                    <input type="text" id="nicknameInput" placeholder="Например: AlexK" 
+                           style="width:90%;padding:14px;border-radius:12px;background:var(--bg-secondary);border:1px solid rgba(255,255,255,0.1);color:white;font-size:16px;margin-bottom:24px" autofocus>
+                    <button id="createRoomBtn" class="btn-primary mt-4" onclick="startCreateRoomFlow()" style="width:90%;padding:16px;font-size:18px">
+    ➜ Создать биржу
+</button>
+                </div>
+
+                <!-- Шаг 2: Аватарка -->
+                <div id="onboardingStep2" style="display:none">
+                    <label style="display:block;margin-bottom:16px;color:var(--text-primary);font-weight:bold">Выберите шаблон аватарки</label>
+                    
+                    <div class="cards-grid" style="grid-template-columns:repeat(3,1fr);gap:16px">
+                        <!-- Шаблоны 1-5 -->
+                        <article class="card avatar-template" data-avatar="🚀">
+                            <span style="font-size:48px">🚀</span>
+                            <p style="margin-top:8px;color:var(--accent-green);text-align:center;font-weight:bold;cursor:pointer">Выбрать</p>
+                        </article>
+                        <article class="card avatar-template" data-avatar="💎">
+                            <span style="font-size:48px">💎</span>
+                            <p style="margin-top:8px;color:var(--accent-green);text-align:center;font-weight:bold;cursor:pointer">Выбрать</p>
+                        </article>
+                        <article class="card avatar-template" data-avatar="🔥">
+                            <span style="font-size:48px">🔥</span>
+                            <p style="margin-top:8px;color:var(--accent-green);text-align:center;font-weight:bold;cursor:pointer">Выбрать</p>
+                        </article>
+                        <article class="card avatar-template" data-avatar="⭐">
+                            <span style="font-size:48px">⭐</span>
+                            <p style="margin-top:8px;color:var(--accent-green);text-align:center;font-weight:bold;cursor:pointer">Выбрать</p>
+                        </article>
+                        <article class="card avatar-template" data-avatar="👑">
+                            <span style="font-size:48px">👑</span>
+                            <p style="margin-top:8px;color:var(--accent-green);text-align:center;font-weight:bold;cursor:pointer">Выбрать</p>
+                        </article>
+                    </div>
+
+                    <label style="display:block;margin-top:24px;cursor:pointer;color:var(--text-primary);align-items:center;gap:10px">
+                        🖼️ Загрузить свой аватар (необязательно)
+                        <input type="file" accept="image/*" id="avatarUpload" style="display:none">
+                    </label>
+
+                    <label style="display:block;margin-top:20px;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Название вашей биржи</label>
+<input type="text" id="roomTitleInput" placeholder="Например: Банда лентяев" style="width:100%;padding:14px;border-radius:12px;background:var(--bg-secondary);border:1px solid rgba(255,255,255,0.1);color:white;font-size:16px;margin-bottom:16px">
+
+<button type="button" onclick="createRoomAPI()" class="btn-primary" style="width:100%;padding:16px;font-size:18px;margin-top:8px">
+    ✅ Создать и получить ссылку
+</button>
+
+                </div>
+            </div>
+        </section>
+
         <!-- Market Tab -->
-        <section id="marketTab" class="tab-content active">
+        <section id="marketTab" class="tab-content">
             <h1>Биржа друзей</h1>
+            
             <div id="pulseBar" class="pulse-bar">
                 <span id="pulseValue">102.5 CR</span>
             </div>
-            <p>Покупайте и продавайте акции среди участников.</p>
+            
+            <!-- Участники (список) -->
+            <h3 style="margin-top:48px;margin-bottom:20px;color:var(--text-muted)">Участники комнаты</h3>
+            <div id="participantsList" class="cards-grid">
+                <!-- Генерируется JS -->
+            </div>
         </section>
 
         <!-- Veksels + Events Tab -->
@@ -69,6 +151,8 @@
         <!-- Quiz Tab -->
         <section id="quizTab" class="tab-content">
             <h1>🧠 Турнир дня</h1>
+            <p style="color:var(--text-muted);margin-bottom:24px">Ежедневная викторина — 5 вопросов, таймер 30 сек.</p>
+            
             <div id="quizContainer">
                 <p id="quizStatus">Нажми «Старт» для спринта (30 сек)</p>
                 <button id="startQuizBtn" class="btn-primary">🚀 Старт спринта</button>
@@ -90,11 +174,160 @@
         </form>
     </dialog>
 
+    <!-- Bottom Sheet (всплывающая карточка друга) -->
+    <div id="bottomSheet" style="position:fixed;bottom:-100%;left:0;width:100%;background:var(--bg-secondary);border-radius:20px 20px 0 0;box-shadow:0 -4px 30px rgba(0,0,0,0.5);z-index:999;padding:24px;transition:bottom 0.3s ease;display:none">
+        <div style="display:flex;justify-content:flex-end;margin-bottom:16px">
+            <button id="closeSheet" class="theme-toggle">✕</button>
+        </div>
+        
+        <!-- Пульс биржи -->
+        <h3 style="margin-top:0;color:var(--accent-green);text-align:center">💓 Пульс биржи</h3>
+        <div id="sheetPulseBar" class="pulse-bar" style="height:40px;margin-bottom:20px">
+            <span id="sheetPulseValue">102.5 CR</span>
+        </div>
+        
+        <!-- Карточка друга -->
+        <article class="card" style="margin-top:20px;text-align:center;background:linear-gradient(135deg,var(--accent-gold) 0%,transparent 70%)">
+            <h2 style="margin:0;font-size:24px;color:#0d1b2a">Алексей K.</h2>
+            <p style="margin:8px 0;opacity:0.8">Обеспечение: 5 CR • Цена в TRS: 103.2</p>
+            
+            <div style="display:flex;gap:12px;margin-top:16px;flex-wrap:wrap">
+                <button class="btn-primary" style="background:#2ecc71;color:white">🟢 Купить</button>
+                <button class="btn-primary" style="background:#e74c3c;color:white">🔴 Продать</button>
+                <button class="btn-primary" style="background:var(--bg-secondary);color:var(--text-muted)">💱 Обналичить</button>
+            </div>
+        </article>
+    </div>
+
     <script src="js/theme-switcher.js"></script>
     <script src="js/app.js"></script>
     <script src="js/api.js"></script>
     <script src="js/market.js"></script>
     <script src="js/veksels.js"></script>
     <script src="js/quiz.js"></script>
+
+    <!-- Скрипт для onboarding -->
+    <!-- Логика онбординга -->
+<script>
+// === ONBOARDING FLOW ===
+// Функция запуска создания комнаты (2 шага + API)
+function startCreateRoomFlow() {
+    const nickname = document.getElementById('nicknameInput').value.trim();
+    
+    if (!nickname) {
+        window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+        return;
+    }
+    if (nickname.length > 15) {
+        alert('Максимум 15 символов');
+        window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+        return;
+    }
+    
+    // Шаг 2: Показываем аватарки
+    document.getElementById('onboardingStep1').style.display = 'none';
+    document.getElementById('onboardingStep2').style.display = 'block';
+    window.Telegram.WebApp.HapticFeedback.impactOccurred('medium');
+}
+
+// Обработка выбора аватара
+function selectAvatar(avatarEmoji) {
+    // Сохраняем выбор в localStorage (можно использовать при запуске)
+    localStorage.setItem('selectedAvatar', avatarEmoji);
+    
+    window.Telegram.WebApp.HapticFeedback.impactOccurred('light');
+    alert(`✅ Аватарка выбрана: ${avatarEmoji}\n\nИнвайт-ссылка будет сгенерирована после сохранения.`);
+}
+
+// POST создание комнаты
+async function createRoomAPI() {
+    const nickname = document.getElementById('nicknameInput').value.trim();
+    const avatarTemplate = localStorage.getItem('selectedAvatar') || '🚀'; // дефолт
+    
+    console.log('Creating room:', { nickname, avatarTemplate });
+    
+    try {
+        // Telegram initData для auth
+        const initData = window.Telegram.WebApp.initData;
+        
+        const response = await fetch('/api/rooms/create', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                nickname,
+                avatarTemplate,
+                telegramUserId: window.Telegram.WebApp.initDataUnsafe?.user?.id || null
+            })
+        });
+        
+        if (!response.ok) {
+            throw new Error(`Server error ${response.status}`);
+        }
+        
+        const data = await response.json();
+        console.log('Room created:', data); // { roomId: 123, inviteUrl: '...' }
+        
+        window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+        
+        // Сохраняем roomId для будущих запросов
+        localStorage.setItem('currentRoomId', data.roomId || '');
+        document.getElementById('currentRoomTitle').textContent = nickname;
+        document.getElementById('userBalance').textContent = '102.5 CR';
+        
+        // Переходим на main app
+        document.getElementById('onboardingTab').classList.remove('active');
+        document.getElementById('marketTab').classList.add('active');
+        window.Telegram.WebApp.expand();
+    } catch (e) {
+        console.error('Room creation failed:', e);
+        alert(`Ошибка: ${e.message}\nПроверьте, запущен ли бэкенд.`);
+        window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+    }
+}
+
+// Обработчик выбора аватарки (кликом по шаблону)
+document.addEventListener('DOMContentLoaded', function() {
+    const avatars = document.querySelectorAll('.avatar-template');
+    avatars.forEach(av => {
+        const label = av.querySelector('p');
+        if (label) {
+            label.onclick = () => selectAvatar(av.dataset.avatar);
+        }
+    });
+
+    // Привязка кнопки "Создать и получить ссылку" в Step 2
+    const step2Btn = document.querySelector('#onboardingStep2 p:last-child > button');
+    if (step2Btn) {
+        step2Btn.textContent = '✅ Создать и получить ссылку';
+        step2Btn.onclick = createRoomAPI;
+    }
+});
+
+async function checkUserRooms() {
+    try {
+        const response = await fetch('/api/user/rooms', { 
+            method: 'GET', 
+            headers: { 'Content-Type': 'application/json' } 
+        });
+        if (!response.ok) throw new Error('No rooms');
+        const data = await response.json();
+        
+        // Если комнаты есть — скрываем onboarding, показываем main app
+        if (data.rooms && data.rooms.length > 0) {
+            document.getElementById('onboardingTab').classList.remove('active');
+            document.getElementById('marketTab').classList.add('active');
+            window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
+        }
+    } catch (e) {
+        // Нет комнат — остаёмся на onboarding
+        console.log('User needs to create first room:', e.message);
+    }
+}
+
+// Запуск при загрузке страницы
+checkUserRooms();
+</script>
 </body>
 </html>

@@ -1,20 +1,16 @@
+/* ===== CSS-переменные (Темная «Крипто-Золото» / Светлая «Офис») ===== */
 :root {
-    /* Crypto-Gold Theme (default) */
-    --bg-primary: #0d1b2a;
-    --bg-secondary: #1b263b;
-    --text-primary: #fefae0;
-    --text-muted: #95a5a6;
-    --accent-gold: #f4d03f;
-    --accent-green: #2ecc71;
-    --accent-red: #e74c3c;
-    --card-bg: rgba(255, 255, 255, 0.08);
-    --sidebar-width: 260px;
-    
-    font-family: 'Segoe UI', system-ui, sans-serif;
+    --bg-primary: #0B0E11;
+    --bg-secondary: #161A1E;
+    --text-primary: #EAECEF;
+    --text-muted: #848E9C;
+    --accent-gold: #F0B90B;
+    --accent-green: #0ECB81;
+    --accent-red: #F6465D;
+    --card-bg: rgba(255,255,255,0.03);
 }
 
 [data-theme="light"] {
-    /* Light Office Theme */
     --bg-primary: #F4F6F9;
     --bg-secondary: #FFFFFF;
     --text-primary: #1E2329;
@@ -22,107 +18,345 @@
     --accent-gold: #E0A800;
     --accent-green: #0ECB81;
     --accent-red: #F6465D;
-    --card-bg: rgba(0, 0, 0, 0.03);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
 }
 
 body {
-    margin: 0; background: var(--bg-primary); color: var(--text-primary);
-    transition: background-color 0.3s, color 0.3s;
+    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+    background: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
+    color: white;
+    min-height: 100vh;
+    overflow-x: hidden; /* Блокируем горизонтальный скролл */
 }
 
-/* Sidebar */
+/* ===== HEADER (app-header) ===== */
+.app-header {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 60px;
+    background: rgba(15,32,39,0.9);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    align-items: center;
+    padding: 0 16px;
+    z-index: 1001; /* Выше всех */
+}
+
+/* Кнопка меню ☰ */
+.menu-btn {
+    background: transparent;
+    border: none;
+    color: var(--accent-gold);
+    font-size: 24px;
+    cursor: pointer;
+    padding: 8px 12px;
+    transition: transform 0.3s ease, opacity 0.3s ease;
+}
+.menu-btn:hover {
+    transform: scale(1.1);
+    opacity: 0.9;
+}
+
+/* ===== SIDEBAR (левая шторка) ===== */
 .sidebar {
-    position: fixed; left: -100%; top: 0; bottom: 0; width: var(--sidebar-width);
-    background: linear-gradient(180deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
-    transition: left 0.3s ease;
-    z-index: 1000;
+    position: fixed;
+    top: 60px; /* под шапкой */
+    left: 0;
+    width: 280px;
+    height: calc(100vh - 60px);
+    background: var(--bg-primary);
+    z-index: 999; /* Ниже overlay, но выше контента */
+    transform: translateX(-100%); /* Скрыта за левым краем */
+    transition: transform 0.3s ease;
+    display: flex;
+    flex-direction: column;
 }
 
-.sidebar.open { left: 0; }
+/* Открываем шторку */
+.sidebar.open {
+    transform: translateX(0);
+}
 
 .sidebar-header {
-    display: flex; justify-content: space-between; align-items: center;
-    padding: 24px 20px; border-bottom: 1px solid rgba(255,255,255,0.1);
+    padding: 16px 24px;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
 }
 
-/* Theme toggle button */
-.theme-toggle {
-    background: var(--card-bg); border: none; width: 44px; height: 44px;
-    border-radius: 50%; cursor: pointer; display: flex; align-items: center;
-    justify-content: center; font-size: 20px; transition: transform 0.3s;
+.sidebar-header h2 {
+    font-size: 18px;
+    color: var(--accent-gold);
+    margin: 0;
 }
-.theme-toggle:hover { transform: scale(1.1); }
+
+#closeSidebar {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+    padding: 8px;
+}
 
 .tab-nav {
-    margin-top: 24px; display: flex; flex-direction: column; gap: 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 16px 0;
 }
 
 .tab-item {
-    padding: 16px 20px; border-radius: 12px; cursor: pointer;
-    background: var(--card-bg); transition: all 0.2s;
+    background: rgba(255,255,255,0.03);
+    border: none;
+    color: white;
+    padding: 16px 24px;
+    text-align: left;
+    font-size: 16px;
+    cursor: pointer;
+    transition: background 0.3s ease, transform 0.2s ease;
 }
-
-.tab-item:hover { background: rgba(255,255,255,0.15); }
+.tab-item:hover {
+    background: rgba(255,255,255,0.08);
+}
 .tab-item.active {
-    background: linear-gradient(90deg, var(--accent-gold) 0%, transparent 100%);
-    color: #0d1b2a; font-weight: bold;
+    background: linear-gradient(135deg, var(--accent-gold), transparent);
+    color: #0d1b2a;
+}
+.tab-item span {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+/* Кнопка + Сбор */
+#openEventModal {
+    background: rgba(46,204,113,0.2);
+    border: none;
+    color: var(--accent-green);
+    padding: 4px 8px;
+    border-radius: 6px;
+    font-size: 12px;
+    cursor: pointer;
 }
 
-/* Main content */
-.app-content { margin-left: var(--sidebar-width); padding: 32px; min-height: 100vh;
+/* ===== MAIN CONTENT ===== */
+.app-content {
+    margin-top: 60px; /* отступ под header */
+    padding: 16px;
+    min-height: calc(100vh - 60px);
+    position: relative;
+    z-index: 1;
 }
 
+/* ===== TAB CONTENTS ===== */
 .tab-content {
-    display: none; animation: fadeIn 0.4s ease;
+    display: none; /* по умолчанию скрыты */
+    animation: fadeIn 0.3s ease;
 }
-.tab-content.active { display: block; }
 
-@keyframes fadeIn { from{opacity:0} to{opacity:1} }
+.tab-content:not(.active) {
+    display: none !important;
+}
+.tab-content.active {
+    display: block; /* видим только активную */
+}
 
-/* Cards */
+/* ===== AVATAR TEMPLATES (Шаблоны аватарок в онбординге) ===== */
+.avatar-template {
+    position: relative;
+    background: linear-gradient(135deg, rgba(240,185,11,0.1), rgba(14,203,129,0.1));
+    border-radius: 16px;
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.3s ease;
+}
+.avatar-template:hover {
+    background: linear-gradient(135deg, rgba(240,185,11,0.2), rgba(14,203,129,0.2));
+    transform: translateY(-4px);
+}
+.avatar-template .card {
+    width: 64px;
+    height: 64px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 32px;
+    background: var(--bg-secondary);
+    border-radius: 12px;
+}
+.avatar-template p {
+    margin: 0 !important;
+    padding: 4px 8px;
+    background: rgba(255,255,255,0.08);
+    border-radius: 6px;
+    font-size: 13px;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* ===== ONBOARDING SCREEN (экран старта) ===== */
+#onboardingTab.active {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: calc(100vh - 60px);
+}
+
+#onboardingTab.active > div:first-child {
+    max-width: 480px;
+    width: 100%;
+    background: var(--card-bg);
+    border-radius: 24px;
+    padding: 32px;
+    border: 1px solid rgba(255,255,255,0.08);
+    background: linear-gradient(135deg, var(--bg-secondary), var(--bg-primary));
+}
+
+/* ===== PULSE BAR (пульс биржи) ===== */
+.pulse-bar {
+    height: 40px;
+    background: rgba(234,179,8,0.2);
+    border-radius: 12px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+.pulse-bar span {
+    font-weight: bold;
+    color: var(--accent-gold);
+    font-size: 18px;
+}
+
+/* ===== CARDS GRID (карточки) ===== */
 .cards-grid {
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px;
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 16px;
     margin-top: 32px;
 }
-
 .card {
-    background: var(--card-bg); border-radius: 16px; padding: 24px;
+    background: rgba(255,255,255,0.03);
     border: 1px solid rgba(255,255,255,0.08);
-    transition: transform 0.3s, box-shadow 0.3s;
+    border-radius: 16px;
+    padding: 24px;
+    cursor: pointer;
+    transition: transform 0.3s ease, background 0.3s ease;
 }
-
 .card:hover {
-    transform: translateY(-6px); 
-    box-shadow: 0 10px 40px rgba(244,208,63,0.2);
+    transform: scale(1.03);
+    background: rgba(255,255,255,0.06);
+}
+.card h2,
+.card h3 {
+    color: var(--accent-gold);
+    margin-bottom: 8px;
+}
+.card p {
+    color: var(--text-muted);
+    font-size: 14px;
 }
 
-.btn-primary {
-    background: linear-gradient(90deg, var(--accent-gold), #d4a72a);
-    color: #0d1b2a; border: none; padding: 14px 28px;
-    border-radius: 12px; font-weight: bold; cursor: pointer; margin-top: 16px;
+/* ===== PARTICIPANT CARD ===== */
+.participant-card {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    background: rgba(255,255,255,0.03);
+    padding: 16px;
+    border-radius: 12px;
+}
+.participant-card h3 {
+    margin: 0;
+    font-size: 16px;
+}
+.participant-card p {
+    margin: 4px 0;
+    opacity: 0.7;
+    font-size: 14px;
 }
 
-/* Pulse bar */
-.pulse-bar {
-    background: linear-gradient(90deg, var(--accent-green), transparent);
-    height: 48px; border-radius: 24px; display: flex; align-items: center;
-    justify-content: center; color: #fff; font-size: 24px; font-weight: bold;
+/* ===== BOTTOM SHEET (всплывающая карточка) ===== */
+#bottomSheet {
+    position: fixed;
+    bottom: -100%; /* скрыта внизу */
+    left: 0;
+    width: 100%;
+    background: var(--bg-secondary);
+    border-radius: 20px 20px 0 0;
+    box-shadow: 0 -4px 30px rgba(0,0,0,0.5);
+    z-index: 9999;
+    padding: 24px;
+    transition: bottom 0.3s ease;
+}
+#bottomSheet.open {
+    bottom: 0; /* плавно выезжает */
 }
 
-/* PIN box */
-.pin-box {
-    background: rgba(0,0,0,0.3); padding: 16px; border-radius: 12px;
-    font-family: monospace; font-size: 24px; letter-spacing: 8px;
-    text-align: center; margin-top: 16px; color: var(--accent-gold);
+/* ===== THEME TOGGLE ===== */
+.theme-toggle {
+    background: transparent;
+    border: none;
+    color: white;
+    font-size: 24px;
+    cursor: pointer;
+    padding: 8px 12px;
+    transition: transform 0.3s ease;
+}
+.theme-toggle:hover {
+    transform: scale(1.1);
 }
 
-/* Modal */
-dialog::backdrop { background: rgba(0,0,0,0.7); }
-dialog h3 { margin-top: 0; }
-dialog form label { display: block; margin-top: 16px; color: var(--text-muted);
+/* ===== FOOTER ===== */
+.footer {
+    margin-top: auto;
+    text-align: center;
+    color: var(--text-muted);
+    font-size: 12px;
+    padding-bottom: 24px;
 }
-dialog input { width: 90%; padding: 12px; border-radius: 8px;
-    background: var(--bg-secondary); border: 1px solid rgba(255,255,255,0.1);
-    color: white; margin-top: 8px;}
 
-.mt-4 { margin-top: 16px; }
+/* ===== MEDIA QUERIES (адаптив для телефонов) ===== */
+@media screen and (max-width: 768px) {
+    .sidebar {
+        width: 96%; /* почти на весь экран */
+    }
+    
+    .cards-grid {
+        grid-template-columns: 1fr; /* одна колонка */
+    }
+}
+
+/* ===== MEDIA QUERIES (адаптив для планшетов) ===== */
+@media screen and (min-width: 769px) and (max-width: 1024px) {
+    .sidebar {
+        width: 320px; /* фиксированная ширина */
+    }
+}
+
+/* ===== DARK MODE (по умолчанию в Telegram темный) ===== */
+[data-theme="light"] body,
+data-theme="light" .app-header,
+data-theme="light" .sidebar {
+    background: #f5f7fa;
+    color: #2d3436;
+}
+
+[data-theme="light"] .theme-toggle {
+    filter: grayscale(100%);
+}
