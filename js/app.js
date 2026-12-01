@@ -124,11 +124,14 @@ function openNewRoomOnboarding() {
     if (tgName && !history.includes(tgName)) history.push(tgName);
 
     const nickInput = document.getElementById('nicknameInput');
-    const dataList = document.getElementById('pastNicknamesList');
+    const chipsBox = document.getElementById('pastNickChips');
     if (nickInput && history.length > 0) nickInput.value = history[0];
-    if (dataList) {
-        dataList.innerHTML = history.map(n => `<option value="${n}">`).join('');
+    if (chipsBox) {
+        chipsBox.innerHTML = history.map(n =>
+            `<span onclick="document.getElementById('nicknameInput').value='${n.replace(/'/g, '')}'" style="padding:5px 10px;border-radius:8px;background:rgba(240,185,11,0.15);color:var(--accent-gold);font-size:12px;cursor:pointer;border:1px solid rgba(240,185,11,0.3)">${n}</span>`
+        ).join('');
     }
+
 }
 
 /** Переключение между комнатами */
