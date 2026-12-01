@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Биржа друзей</title>
-    <link rel="stylesheet" href="css/theme.css?v=0334">
+    <link rel="stylesheet" href="css/theme.css?v=03341">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
@@ -59,14 +59,15 @@
                 <!-- Шаг 1: Никнейм -->
                 <div id="onboardingStep1">
     <label style="display:block;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Ваш ник для этой биржи (до 15 символов)</label>
-    <input type="text" id="nicknameInput" list="pastNicknamesList" placeholder="Например: AlexK"
-           style="width:90%;padding:14px;border-radius:12px;background:var(--bg-secondary);border:1px solid rgba(255,255,255,0.1);color:white;font-size:16px;margin-bottom:24px">
-    <datalist id="pastNicknamesList"></datalist>
+    <input type="text" id="nicknameInput" maxlength="15" placeholder="Введите ваш ник..."
+           style="width:90%;padding:14px;border-radius:12px;background:var(--bg-secondary);border:1px solid rgba(255,255,255,0.1);color:white;font-size:16px;margin-bottom:10px">
+    <div id="pastNickChips" style="display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-bottom:20px"></div>
 
     <button id="createRoomBtn" class="btn-primary mt-4" onclick="startCreateRoomFlow()" style="width:90%;padding:16px;font-size:18px">
         ➜ Далее
     </button>
 </div>
+
 
 
                 <!-- Шаг 2: Аватарка -->
@@ -249,12 +250,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=0334"></script>
-    <script src="js/api.js?v=0334"></script>
-    <script src="js/app.js?v=0334"></script>    
-    <script src="js/market.js?v=0334"></script>
-    <script src="js/veksels.js?v=0334"></script>
-    <script src="js/quiz.js?v=0334"></script>
+    <script src="js/theme-switcher.js?v=03341"></script>
+    <script src="js/api.js?v=03341"></script>
+    <script src="js/app.js?v=03341"></script>    
+    <script src="js/market.js?v=03341"></script>
+    <script src="js/veksels.js?v=03341"></script>
+    <script src="js/quiz.js?v=03341"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
