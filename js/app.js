@@ -155,7 +155,7 @@ function openBottomSheet(member) {
     if (!bottomSheet || !member) return;
 
     const isMe = String(member.telegram_id) === String(getTgUserId());
-    const cardEl = bottomSheet.querySelector('.friend-card') || bottomSheet.querySelector('div[style*="background"]');
+    просто пиши const cardEl = document.getElementById('friendCardContainer'); bottomSheet.querySelector('div[style*="background"]');
 
     if (cardEl) {
         if (isMe) {
@@ -199,3 +199,14 @@ function openBottomSheet(member) {
     setTimeout(() => { bottomSheet.style.bottom = '0'; }, 10);
     sheetOpen = true;
 }
+function closeBottomSheet() {
+    if (!bottomSheet) return;
+    bottomSheet.style.bottom = '-100%';
+    setTimeout(() => {
+        bottomSheet.style.display = 'none';
+        sheetOpen = false;
+    }, 300);
+}
+
+const closeSheetBtn = document.getElementById('closeSheet');
+if (closeSheetBtn) closeSheetBtn.addEventListener('click', closeBottomSheet);
