@@ -9,14 +9,18 @@ let roomsList = [];
 let currentPulseValue = 10.0;
 
 /** Загрузка списка комнат пользователя */
+/** Загрузка списка комнат пользователя */
 async function loadUserRooms() {
     try {
         roomsList = await getMyRooms();
         renderRoomList();
 
         if (roomsList.length > 0) {
+            const urlParams = new URLSearchParams(window.location.search);
+            const inviteCode = urlParams.get('invite');
+            const byInvite = inviteCode ? roomsList.find(r => r.invite_code === inviteCode) : null;
             const savedId = Number(localStorage.getItem('currentRoomId'));
-            const found = roomsList.find(r => r.id === savedId) || roomsList[0];
+            const found = byInvite || roomsList.find(r => r.id === savedId) || roomsList[0];
             await switchToRoom(found.id);
         }
     } catch (error) {
