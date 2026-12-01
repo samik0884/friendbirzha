@@ -581,3 +581,42 @@ function startLiveFeedPolling() {
 }
 
 document.addEventListener('DOMContentLoaded', startLiveFeedPolling);
+async function createBetAPI() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const question = document.getElementById('betQuestionInput')?.value.trim();
+    const side = document.getElementById('betMySideSelect')?.value || 'yes';
+    const amount = Number(document.getElementById('betAmountInput')?.value || 0);
+    if (!question || amount <= 0) return alert('Введите вопрос и размер ставки!');
+    const res = await apiRequest('/bets/create', 'POST', {
+        room_id: activeRoomId, creator_id: getTgUserId(), question, side, amount
+    });
+    if (res.detail) return alert(res.detail);
+    document.getElementById('betQuestionInput').value = '';
+    openObligationsTab();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+async function placeBetStake(betId, side) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const amount = Number(document.getElementById(`betStake_${betId}`)?.value || 0);
+    if (amount <= 0) return alert('Укажите ставку в TRS!');
+    const res = await apiRequest('/bets/stake', 'POST', {
+        bet_id: betId, user_id: getTgUserId(), side, amount
+    });
+    if (res.detail) return alert(res.detail);
+    alert(res.message);
+    await loadVekselsAndDuels();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+async function resolveBet(betId, winnerSide) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    if (!confirm('Подвести итог тотализатора и выплатить банк победителям (минус 10% комиссии)?')) return;
+    const res = await apiRequest('/bets/resolve', 'POST', {
+        bet_id: betId, actor_id: getTgUserId(), winner_side: winnerSide
+    });
+    if (res.detail) return alert(res.detail);
+    alert(res.message);
+    await loadVekselsAndDuels();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
