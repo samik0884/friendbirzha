@@ -152,26 +152,50 @@ const bottomSheet = document.getElementById('bottomSheet');
 let sheetOpen = false;
 
 function openBottomSheet(member) {
-    if (!bottomSheet) return;
-    if (member) {
-        const titleEl = bottomSheet.querySelector('h2');
-        const infoEl = bottomSheet.querySelector('p');
-        if (titleEl) titleEl.textContent = `${member.avatar_url || '🚀'} ${member.nickname}`;
-        if (infoEl) infoEl.textContent = `Обеспечение: ${member.wish || 'Не задано'} • Цена: ${member.share_price || '10.0'} TRS`;
+    if (!bottomSheet || !member) return;
+
+    const isMe = String(member.telegram_id) === String(getTgUserId());
+    const cardEl = bottomSheet.querySelector('.friend-card') || bottomSheet.querySelector('div[style*="background"]');
+
+    if (cardEl) {
+        if (isMe) {
+            cardEl.innerHTML = `
+                <h2 style="margin:0 0 8px 0;color:#0B0E11">${member.avatar_url || '🚀'} ${member.nickname} (Ваш профиль)</h2>
+                <p style="margin:0 0 12px 0;color:#1E2329;font-size:14px">
+                    Текущий курс ваших акций: <b>${member.share_price || '10.0'} TRS</b><br>
+                    Укажите, что вы обязуетесь сделать за <b>10 ваших акций</b>:
+                </p>
+                <input type="text" id="myWishInput" value="${(member.wish && member.wish !== 'Обеспечение не задано') ? member.wish.replace(/"/g, '&quot;') : ''}"
+                       placeholder="Например: угощаю кофе / 15 мин массажа"
+                       style="width:100%;padding:12px;border-radius:10px;border:1px solid #0B0E11;background:#FFFFFF;color:#0B0E11;font-size:15px;margin-bottom:12px;box-sizing:border-box">
+                <button onclick="saveMyWish()" style="width:100%;padding:14px;border-radius:12px;border:none;background:#0B0E11;color:#F0B90B;font-weight:bold;font-size:16px;cursor:pointer">
+                    💾 Сохранить обеспечение
+                </button>
+            `;
+        } else {
+            const owned = member.owned_qty || 0;
+            cardEl.innerHTML = `
+                <h2 style="margin:0 0 8px 0;color:#0B0E11">${member.avatar_url || '🚀'} ${member.nickname}</h2>
+                <p style="margin:0 0 14px 0;color:#1E2329;font-size:14px;line-height:1.4">
+                    🎁 <b>Обеспечение (за 10 шт.):</b> ${member.wish || 'Не задано'}<br>
+                    💰 <b>Цена 1 акции:</b> ${member.share_price || '10.0'} TRS • <b>У вас:</b> ${owned} шт.
+                </p>
+                <div style="display:flex;gap:8px;flex-wrap:wrap">
+                    <button onclick="executeTrade('${member.telegram_id}', 'buy')" style="flex:1;padding:12px;border-radius:10px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;font-size:14px;cursor:pointer">
+                        🟢 Купить (1 шт.)
+                    </button>
+                    <button onclick="executeTrade('${member.telegram_id}', 'sell')" style="flex:1;padding:12px;border-radius:10px;border:none;background:#F6465D;color:#FFFFFF;font-weight:bold;font-size:14px;cursor:pointer">
+                        🔴 Продать (1 шт.)
+                    </button>
+                    <button onclick="executeTrade('${member.telegram_id}', 'redeem')" style="width:100%;padding:12px;border-radius:10px;border:none;background:#0B0E11;color:#F0B90B;font-weight:bold;font-size:14px;cursor:pointer;margin-top:4px">
+                        🎁 Обналичить (нужно 10 шт.)
+                    </button>
+                </div>
+            `;
+        }
     }
+
     bottomSheet.style.display = 'block';
     setTimeout(() => { bottomSheet.style.bottom = '0'; }, 10);
     sheetOpen = true;
 }
-
-function closeBottomSheet() {
-    if (!bottomSheet || !sheetOpen) return;
-    bottomSheet.style.bottom = '-100%';
-    setTimeout(() => {
-        bottomSheet.style.display = 'none';
-        sheetOpen = false;
-    }, 300);
-}
-
-const closeSheetBtn = document.getElementById('closeSheet');
-if (closeSheetBtn) closeSheetBtn.addEventListener('click', closeBottomSheet);

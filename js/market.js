@@ -1,7 +1,6 @@
-// Market tab logic — REAL DATA INTEGRATION (MVP 1.1)
+// Market tab logic — REAL TRADING & WISH SETTINGS (MVP 1.1)
 const pulseBar = document.getElementById('pulseBar');
 
-/** Загрузка баланса, пульса и участников текущей комнаты */
 async function loadMarketData(roomId) {
     const activeRoomId = roomId || currentRoomId || Number(localStorage.getItem('currentRoomId'));
     if (!activeRoomId) return;
@@ -10,29 +9,21 @@ async function loadMarketData(roomId) {
     try {
         const data = await apiRequest(`/market/users?room_id=${activeRoomId}&telegramUserId=${tgId}`);
 
-        // Обновляем баланс в шапке
         const balance = data.user?.balance ?? 1000;
         const balanceEl = document.getElementById('userBalance');
         if (balanceEl) balanceEl.textContent = `${balance} TRS`;
 
-        // Обновляем пульс биржи
         const pulseText = data.pulse_text || '📈 Рынок открыт — торги идут!';
-        if (pulseBar) {
-            pulseBar.innerHTML = `<span id="pulseValue">${pulseText}</span>`;
-        }
+        if (pulseBar) pulseBar.innerHTML = `<span id="pulseValue">${pulseText}</span>`;
         const sheetPulseValue = document.getElementById('sheetPulseValue');
-        if (sheetPulseValue) {
-            sheetPulseValue.textContent = pulseText;
-        }
+        if (sheetPulseValue) sheetPulseValue.textContent = pulseText;
 
-        // Отрисовываем список участников комнаты
         renderParticipants(data.members || []);
     } catch (error) {
         console.error('Ошибка загрузки рынка:', error.message);
     }
 }
 
-/** Отрисовка карточек участников комнаты */
 function renderParticipants(members) {
     const listEl = document.getElementById('participantsList');
     if (!listEl) return;
@@ -44,7 +35,15 @@ function renderParticipants(members) {
 
     listEl.innerHTML = members.map(m => {
         const isMe = String(m.telegram_id) === String(getTgUserId());
-        const meBadge = isMe ? ' <span style="font-size:12px;color:var(--accent-gold)">(Вы)</span>' : '';
+        const meBadge = isMe ? ' <span style="font-size:12px;color:var(--accent-gold)">(Вы • настроить)</span>' : '';
+        const ownedBadge = (!isMe && m.owned_qty > 0)
+            ? `<div style="font-size:12px;color:var(--accent-gold);margin-top:2px">В портфеле: ${m.owned_qty} шт.</div>`
+            : '';
+
+        const pct = Number(m.change_pct || 0);
+        const pctColor = pct >= 0 ? 'var(--accent-green)' : 'var(--accent-red)';
+        const pctArrow = pct >= 0 ? '▲' : '▼';
+
         return `
         <article class="card participant-card" style="cursor:pointer;display:flex;justify-content:space-between;align-items:center;padding:16px"
                  onclick='openBottomSheet(${JSON.stringify(m).replace(/'/g, "&apos;")})'>
@@ -52,13 +51,67 @@ function renderParticipants(members) {
                 <span style="font-size:32px">${m.avatar_url || '🚀'}</span>
                 <div>
                     <div style="font-weight:bold;font-size:16px;color:var(--text-primary)">${m.nickname}${meBadge}</div>
-                    <div style="font-size:13px;color:var(--text-muted)">${m.wish || 'Обеспечение не задано'}</div>
+                    <div style="font-size:13px;color:var(--text-muted)">🎁 ${m.wish || 'Обеспечение не задано'}</div>
+                    ${ownedBadge}
                 </div>
             </div>
             <div style="text-align:right">
                 <div style="font-weight:bold;color:var(--accent-gold);font-size:16px">${m.share_price || '10.0'} TRS</div>
-                <div style="font-size:12px;color:var(--accent-green)">▲ 0.0%</div>
+                <div style="font-size:12px;color:${pctColor}">${pctArrow} ${Math.abs(pct)}%</div>
             </div>
         </article>`;
     }).join('');
+}
+
+async function executeTrade(issuerId, action) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const tgId = getTgUserId();
+
+    try {
+        const res = await apiRequest('/market/trade', 'POST', {
+            room_id: activeRoomId,
+            telegramUserId: tgId,
+            issuer_id: String(issuerId),
+            action: action,
+            quantity: 1
+        });
+
+        if (res.detail) {
+            alert(res.detail);
+            window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('error');
+            return;
+        }
+
+        window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+        if (action === 'redeem' && res.message) alert(res.message);
+        closeBottomSheet();
+        await loadMarketData(activeRoomId);
+    } catch (e) {
+        alert('Ошибка сделки: ' + e.message);
+    }
+}
+
+async function saveMyWish() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const tgId = getTgUserId();
+    const input = document.getElementById('myWishInput');
+    const wishText = input ? input.value.trim() : '';
+
+    if (!wishText) {
+        alert('Напишите, на что можно обменять 10 ваших акций (например: чашка кофе)');
+        return;
+    }
+
+    try {
+        await apiRequest('/market/wish', 'POST', {
+            room_id: activeRoomId,
+            telegramUserId: tgId,
+            wish: wishText
+        });
+        window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+        closeBottomSheet();
+        await loadMarketData(activeRoomId);
+    } catch (e) {
+        alert('Ошибка сохранения: ' + e.message);
+    }
 }
