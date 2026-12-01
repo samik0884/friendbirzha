@@ -40,16 +40,72 @@ function renderRoomList() {
         const badge = isActive ? '🟢 ' : '🏠 ';
         const roomLabel = room.name || room.title || `Биржа #${idx + 1}`;
         html += `<div class="room-item" onclick="switchToRoom(${room.id}); document.getElementById('roomsModal').style.display='none';" style="cursor:pointer;padding:10px 8px;border-radius:8px;font-weight:${isActive ? 'bold' : 'normal'};color:${isActive ? 'var(--accent-gold)' : 'var(--text-primary)'}">
-
             ${badge}${roomLabel}
         </div>`;
     });
 
     html += `<div onclick="openNewRoomOnboarding()" style="cursor:pointer;padding:10px 8px;margin-top:6px;border-top:1px solid rgba(255,255,255,0.08);color:var(--accent-green);font-weight:bold;font-size:14px">
         ➕ Создать новую биржу
+    </div>
+    <div onclick="leaveOrDeleteCurrentRoom()" style="cursor:pointer;padding:10px 8px;color:var(--accent-red);font-weight:bold;font-size:13px">
+        🚪 Выйти / Удалить текущую биржу
     </div>`;
 
     container.innerHTML = html;
+}
+async function leaveOrDeleteCurrentRoom(newCreatorId = '') {
+    if (!currentRoomId) return;
+    const room = roomsList.find(r => r.id === currentRoomId);
+    const rName = room?.name || room?.title || 'эту биржу';
+
+    if (!newCreatorId) {
+        if (!confirm(`Выйти из биржи «${rName}»?`)) return;
+    }
+
+    try {
+        const res = await apiRequest('/rooms/leave_or_delete', 'POST', {
+            room_id: currentRoomId,
+            telegramUserId: getTgUserId(),
+            new_creator_id: newCreatorId
+        });
+        if (res.detail) return alert(res.detail);
+
+        if (res.status === 'need_successor') {
+            const container = document.getElementById('roomsListContainer');
+            const opts = (res.others || []).map(o => `<option value="${o.telegram_id}">${o.nickname}</option>`).join('');
+            if (container) {
+                container.innerHTML = `
+                    <div style="padding:8px">
+                        <div style="font-weight:bold;color:var(--accent-gold);margin-bottom:8px">👑 Передайте права достойному</div>
+                        <div style="font-size:12px;color:var(--text-muted);margin-bottom:8px">В бирже есть участники, поэтому перед выходом выберите нового создателя:</div>
+                        <select id="successorSelect" style="width:100%;padding:10px;border-radius:8px;margin-bottom:10px">${opts}</select>
+                        <button onclick="confirmTransferAndLeave()" class="btn-primary" style="width:100%;padding:10px">👑 Передать права и выйти</button>
+                    </div>`;
+            }
+            return;
+        }
+
+        alert(res.message || 'Готово');
+        const rm = document.getElementById('roomsModal');
+        if (rm) rm.style.display = 'none';
+        localStorage.removeItem('currentRoomId');
+        currentRoomId = null;
+
+        roomsList = await getMyRooms();
+        if (roomsList.length > 0) {
+            await switchToRoom(roomsList[0].id);
+        } else {
+            openNewRoomOnboarding();
+        }
+    } catch (e) {
+        alert('Ошибка: ' + e.message);
+    }
+}
+
+function confirmTransferAndLeave() {
+    const sel = document.getElementById('successorSelect');
+    if (!sel || !sel.value) return;
+    leaveOrDeleteCurrentRoom(sel.value);
 }
 
 /** Переход к созданию новой биржи из левой шторки */
