@@ -40,19 +40,13 @@ function toggleGuestNameInput() {
 }
 
 function shareVekselInvite(vekselId, title) {
-    const botUrl = 'https://' + 't.me/' + 'friendbirzha_bot?start=veksel_' + vekselId;
-    const text = encodeURIComponent(`📜 Я зафиксировал наш вексель «${title}» на Бирже Друзей! Зайди по ссылке и подтверди:`);
-    const shareUrl = 'https://' + 't.me/' + 'share/url?url=' + encodeURIComponent(botUrl) + '&text=' + text;
-
-    try {
-        navigator.clipboard?.writeText(botUrl);
-    } catch (e) {}
-
-    if (window.Telegram?.WebApp?.openTelegramLink) {
-        window.Telegram.WebApp.openTelegramLink(shareUrl);
-    } else {
-        window.open(shareUrl, '_blank');
+    if (window.Telegram?.WebApp?.switchInlineQuery) {
+        window.Telegram.WebApp.switchInlineQuery(`veksel_${vekselId}`, ['users', 'groups']);
+        return;
     }
+    const botUrl = 'https://' + 't.me/' + 'friendbirzha_bot?start=veksel_' + vekselId;
+    navigator.clipboard?.writeText(botUrl);
+    alert(`Ссылка на вексель скопирована:\n${botUrl}`);
 }
 
 function renderObligationsBoard(data, tgId) {
