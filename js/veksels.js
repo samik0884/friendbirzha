@@ -76,9 +76,10 @@ function renderObligationsBoard(data, tgId) {
                     <button onclick="actDuel(${d.id}, '${isChallenger ? 'win_opponent' : 'win_challenger'}')" style="flex:1;padding:10px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">🏆 Победил ${oppName}</button>
                     <button onclick="actDuel(${d.id}, 'draw')" style="padding:10px;border-radius:8px;border:1px solid var(--text-muted);background:transparent;color:var(--text-primary);cursor:pointer">🤝 Ничья (-4%)</button>`;
             }
-
+            
             html += `
-            <article class="card" style="padding:14px;margin-bottom:10px;border-left:4px solid #F0B90B">
+            <article class="card board-item" data-kind="duel" style="padding:14px;margin-bottom:10px;border-left:4px solid #F0B90B">
+
                 <div style="font-weight:bold;color:var(--text-primary)">⚔️ ${d.challenger_name} vs ${d.opponent_name} • Банк: <span style="color:#F0B90B">${bank} TRS</span></div>
                 <div style="font-size:14px;color:var(--text-muted);margin:6px 0">Условие: «${d.condition}»</div>
                 <div style="display:flex;gap:8px;margin-top:8px">${btns}</div>
@@ -113,8 +114,10 @@ function renderObligationsBoard(data, tgId) {
                 actionHtml = `<button onclick="closeVeksel(${v.id})" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">✅ Выполнено (закрыть)</button>`;
             }
 
+            const vKind = String(v.title || '').startsWith('🎁') ? 'obligation' : 'veksel';
             html += `
-            <article class="card" style="padding:14px;margin-bottom:10px;border-left:4px solid ${v.status === 'pending' ? '#F0B90B' : '#0ECB81'}">
+            <article class="card board-item" data-kind="${vKind}" style="padding:14px;margin-bottom:10px;border-left:4px solid ${v.status === 'pending' ? '#F0B90B' : '#0ECB81'}">
+
                 <div style="font-weight:bold">${v.debtor_name} → должен ${v.creditor_name}${amtText}</div>
                 <div style="font-size:14px;color:var(--text-muted);margin-top:4px">«${v.title}»</div>
                 ${actionHtml}
@@ -195,7 +198,8 @@ function renderObligationsBoard(data, tgId) {
             }
 
             html += `
-            <article class="card" style="padding:14px;margin-bottom:10px;border-left:4px solid #3B82F6">
+            <article class="card board-item" data-kind="event" style="padding:14px;margin-bottom:10px;border-left:4px solid #3B82F6">
+
                 <div style="font-weight:bold">🎯 ${ev.title}</div>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:2px">🕒 Начало: <b>${timeStr}</b> • Организатор: ${ev.creator_name}</div>
                 <div style="font-size:13px;color:var(--text-primary);margin-top:6px">👥 Подписались: <b>${goingStr}</b></div>
@@ -386,4 +390,83 @@ async function checkinEvent(eventId) {
     alert(res.message);
     await loadVekselsAndDuels();
     if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+        // === НОВАЯ ГЛАВНАЯ: ПЕРЕКЛЮЧАТЕЛЬ БИРЖ, ФИЛЬТР ИНСТРУМЕНТОВ И ЧАТ-ЛЕНТА ===
+function toggleRoomsModal() {
+    const m = document.getElementById('roomsModal');
+    if (!m) return;
+    m.style.display = (m.style.display === 'none' || !m.style.display) ? 'block' : 'none';
+}
+
+function toggleHomeView() {
+    const block = document.getElementById('homeMembersBlock');
+    if (!block) return;
+    block.style.display = (block.style.display === 'none') ? 'block' : 'none';
+}
+
+function openObligationsTab() {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('vekselsTab')?.classList.add('active');
+    loadVekselsAndDuels();
+}
+
+function backToHomeTab() {
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('marketTab')?.classList.add('active');
+    loadRoomFeed();
+}
+
+function toggleCreateBox(boxId) {
+    const target = document.getElementById(boxId);
+    if (!target) return;
+    const wasVisible = target.style.display === 'block';
+    document.querySelectorAll('.create-box').forEach(b => b.style.display = 'none');
+    target.style.display = wasVisible ? 'none' : 'block';
+}
+
+function applyInstrumentFilter() {
+    const val = document.getElementById('instrumentFilterSelect')?.value || 'all';
+    document.querySelectorAll('.board-item').forEach(el => {
+        const k = el.dataset.kind || 'all';
+        el.style.display = (val === 'all' || val === k) ? 'block' : 'none';
+    });
+}
+
+async function loadRoomFeed() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const listEl = document.getElementById('roomFeedList');
+    if (!activeRoomId || !listEl) return;
+    try {
+        const res = await apiRequest(`/room/feed?room_id=${activeRoomId}`);
+        const msgs = res.messages || [];
+        if (!msgs.length) {
+            listEl.innerHTML = '<div style="color:var(--text-muted);font-size:12px;text-align:center">Лента пока пуста. Напишите первое сообщение!</div>';
+            return;
+        }
+        listEl.innerHTML = msgs.map(m => {
+            const isSys = m.kind === 'system';
+            const bg = isSys ? 'rgba(240,185,11,0.12)' : 'rgba(255,255,255,0.04)';
+            const authorColor = isSys ? 'var(--accent-gold)' : 'var(--accent-green)';
+            return `<div style="background:${bg};padding:8px 10px;border-radius:10px;font-size:13px">
+                <span style="color:${authorColor};font-weight:bold">${m.author_name}</span>
+                <span style="color:var(--text-muted);font-size:11px;margin-left:6px">${m.time_str || ''}</span>
+                <div style="margin-top:2px;color:var(--text-primary)">${m.text}</div>
+            </div>`;
+        }).join('');
+        listEl.scrollTop = listEl.scrollHeight;
+    } catch (e) {}
+}
+
+async function sendFeedMessage() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const inp = document.getElementById('feedChatInput');
+    const txt = inp ? inp.value.trim() : '';
+    if (!txt || !activeRoomId) return;
+    inp.value = '';
+    await apiRequest('/room/feed', 'POST', {
+        room_id: activeRoomId,
+        telegramUserId: getTgUserId(),
+        text: txt
+    });
+    await loadRoomFeed();
 }

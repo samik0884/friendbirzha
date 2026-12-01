@@ -39,7 +39,8 @@ function renderRoomList() {
         const isActive = currentRoomId === room.id;
         const badge = isActive ? '🟢 ' : '🏠 ';
         const roomLabel = room.name || room.title || `Биржа #${idx + 1}`;
-        html += `<div class="room-item" onclick="switchToRoom(${room.id}); closeSidebar();" style="cursor:pointer;padding:10px 8px;border-radius:8px;font-weight:${isActive ? 'bold' : 'normal'};color:${isActive ? 'var(--accent-gold)' : 'var(--text-primary)'}">
+        html += `<div class="room-item" onclick="switchToRoom(${room.id}); document.getElementById('roomsModal').style.display='none';" style="cursor:pointer;padding:10px 8px;border-radius:8px;font-weight:${isActive ? 'bold' : 'normal'};color:${isActive ? 'var(--accent-gold)' : 'var(--text-primary)'}">
+
             ${badge}${roomLabel}
         </div>`;
     });
@@ -54,6 +55,8 @@ function renderRoomList() {
 /** Переход к созданию новой биржи из левой шторки */
 function openNewRoomOnboarding() {
     closeSidebar();
+    const rm = document.getElementById('roomsModal');
+    if (rm) rm.style.display = 'none';
     document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
     document.getElementById('onboardingTab').classList.add('active');
     document.getElementById('onboardingStep1').style.display = 'block';
@@ -68,11 +71,14 @@ async function switchToRoom(roomId) {
 
     const room = roomsList.find(r => r.id === currentRoomId);
     const roomLabel = room?.name || room?.title || `Биржа #${currentRoomId}`;
-    document.getElementById('currentRoomTitle').textContent = roomLabel;
+    document.getElementById('currentRoomTitle').textContent = `${roomLabel} ▾`;
 
     renderRoomList();
     if (typeof loadMarketData === 'function') {
         await loadMarketData(currentRoomId);
+    }
+    if (typeof loadRoomFeed === 'function') {
+        await loadRoomFeed();
     }
 }
 
