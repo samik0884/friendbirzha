@@ -141,7 +141,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 content.classList.toggle('active', content.id === `${targetTab}Tab`);
             });
             closeSidebar();
-            if (targetTab === 'veksels' && typeof loadVekselsAndDuels === 'function') loadVekselsAndDuels();
+            if ((targetTab === 'veksels' || targetTab === 'createAction') && typeof loadVekselsAndDuels === 'function') loadVekselsAndDuels();
+
 
         });
     });

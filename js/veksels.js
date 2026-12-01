@@ -235,7 +235,7 @@ async function createDuelAPI() {
     document.getElementById('duelConditionInput').value = '';
     window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
     alert('⚔️ Вызов на дуэль отправлен!');
-    await loadVekselsAndDuels();
+    openObligationsTab();
     if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
 }
 
@@ -275,7 +275,7 @@ async function createVekselAPI() {
     if (res.detail) return alert(res.detail);
     document.getElementById('vekselTitleInput').value = '';
 
-    await loadVekselsAndDuels();
+    openObligationsTab();
     if (res.is_guest && res.veksel_id) {
         shareVekselInvite(res.veksel_id, title);
     } else {
@@ -322,7 +322,7 @@ async function createEventAPI() {
     document.getElementById('eventTitleInput').value = '';
     document.getElementById('eventTimeInput').value = '';
     alert('🎯 Сбор создан и отправлен участникам!');
-    await loadVekselsAndDuels();
+    openObligationsTab();
 }
 
 function clickArrived(eventId, started) {
