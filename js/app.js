@@ -155,7 +155,7 @@ function openBottomSheet(member) {
     if (!bottomSheet || !member) return;
 
     const isMe = String(member.telegram_id) === String(getTgUserId());
-    просто пиши const cardEl = document.getElementById('friendCardContainer'); bottomSheet.querySelector('div[style*="background"]');
+    cardEl = document.getElementById('friendCardContainer'); bottomSheet.querySelector('div[style*="background"]');
 
     if (cardEl) {
         if (isMe) {
