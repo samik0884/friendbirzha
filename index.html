@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Биржа друзей</title>
-    <link rel="stylesheet" href="css/theme.css?v=03342">
+    <link rel="stylesheet" href="css/theme.css?v=03343">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
@@ -160,6 +160,7 @@
         <option value="all">🔎 Все инструменты (Векселя, Дуэли, Сборы)</option>
         <option value="veksel">📜 Векселя (долговые расписки)</option>
         <option value="obligation">🎁 Обязательства (по акциям)</option>
+        <option value="bet">🎲 Тотализатор (ставки Да / Нет)</option>
         <option value="duel">⚔️ Дуэли (споры на TRS)</option>
         <option value="event">🎯 Общие сборы</option>
     </select>
@@ -202,6 +203,19 @@
             <button onclick="createEventAPI()" class="btn-primary" style="padding:11px 16px">🎯 Создать</button>
         </div>
     </article>
+    <article id="boxBet" class="card" style="padding:16px;margin-bottom:14px">
+    <h3 style="margin:0 0 10px 0;font-size:17px;color:#A855F7">🎲 Запустить тотализатор (комиссия 10% 🔥)</h3>
+    <input type="text" id="betQuestionInput" placeholder="Вопрос: Опоздает ли Макс на сбор?" style="width:100%;padding:11px;border-radius:10px;margin-bottom:8px">
+    <div style="display:flex;gap:8px">
+        <select id="betMySideSelect" style="flex:1;padding:11px;border-radius:10px">
+            <option value="yes">Ставлю на: ✅ ДА</option>
+            <option value="no">Ставлю на: ❌ НЕТ</option>
+        </select>
+        <input type="number" id="betAmountInput" value="50" min="1" style="width:100px;padding:11px;border-radius:10px">
+        <button onclick="createBetAPI()" class="btn-primary" style="padding:11px 14px">🎲 Старт</button>
+    </div>
+</article>
+
 </section>
 
         <!-- Veksels + Events Tab -->
@@ -250,12 +264,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=03342"></script>
-    <script src="js/api.js?v=03342"></script>
-    <script src="js/app.js?v=03342"></script>    
-    <script src="js/market.js?v=03342"></script>
-    <script src="js/veksels.js?v=03342"></script>
-    <script src="js/quiz.js?v=03342"></script>
+    <script src="js/theme-switcher.js?v=03343"></script>
+    <script src="js/api.js?v=03343"></script>
+    <script src="js/app.js?v=03343"></script>    
+    <script src="js/market.js?v=03343"></script>
+    <script src="js/veksels.js?v=03343"></script>
+    <script src="js/quiz.js?v=03343"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
