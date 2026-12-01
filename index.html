@@ -4,8 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clearing Bot — MVP</title>
-    <link rel="stylesheet" href="css/theme.css?v=0211">
+    <link rel="stylesheet" href="css/theme.css?v=02111">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script>
+      window.onerror = function(msg, src, line) {
+        alert('Mobile JS Error: ' + msg + ' (' + src + ':' + line + ')');
+      };
+    </script>
+
 </head>
 <body>
 <header class="app-header">
@@ -222,12 +228,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=0211"></script>
-    <script src="js/api.js?v=0211"></script>
-    <script src="js/app.js?v=0211"></script>    
-    <script src="js/market.js?v=0211"></script>
-    <script src="js/veksels.js?v=0211"></script>
-    <script src="js/quiz.js?v=0211"></script>
+    <script src="js/theme-switcher.js?v=02111"></script>
+    <script src="js/api.js?v=02111"></script>
+    <script src="js/app.js?v=02111"></script>    
+    <script src="js/market.js?v=02111"></script>
+    <script src="js/veksels.js?v=02111"></script>
+    <script src="js/quiz.js?v=02111"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
