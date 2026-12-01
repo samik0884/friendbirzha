@@ -27,8 +27,29 @@ function fillSelectsWithMembers() {
 
     const duelSel = document.getElementById('duelOpponentSelect');
     const vekselSel = document.getElementById('vekselDebtorSelect');
-    if (duelSel && optsHtml) duelSel.innerHTML = optsHtml;
-    if (vekselSel && optsHtml) vekselSel.innerHTML = optsHtml;
+    if (duelSel) duelSel.innerHTML = optsHtml;
+    if (vekselSel) {
+        vekselSel.innerHTML = optsHtml + `<option value="guest">➕ Другой друг (отправить в Telegram)</option>`;
+        toggleGuestNameInput();
+    }
+}
+
+function toggleGuestNameInput() {
+    const sel = document.getElementById('vekselDebtorSelect');
+    const guestInput = document.getElementById('vekselGuestNameInput');
+    if (!sel || !guestInput) return;
+    guestInput.style.display = (sel.value === 'guest') ? 'block' : 'none';
+}
+
+function shareVekselInvite(vekselId, title) {
+    const url = 'https://' + 't.me/' + 'friendbirzha_bot?start=veksel_' + vekselId;
+    const text = encodeURIComponent(`📜 Я зафиксировал наш вексель «${title}» на Бирже Друзей! Зайди по ссылке и подтверди:`);
+    if (window.Telegram?.WebApp?.openTelegramLink) {
+        window.Telegram.WebApp.openTelegramLink('https://' + 't.me/' + 'share/url?url=' + encodeURIComponent(url) + '&text=' + text);
+    } else {
+        navigator.clipboard?.writeText(url);
+        alert(`Ссылка на вексель скопирована:\n${url}`);
+    }
 }
 
 function renderObligationsBoard(data, tgId) {
@@ -36,7 +57,7 @@ function renderObligationsBoard(data, tgId) {
     if (!boardEl) return;
     let html = '';
 
-    // 1. Активные и ожидающие дуэли
+    // 1. Дуэли
     const duels = (data.duels || []).filter(d => d.status === 'pending' || d.status === 'active');
     if (duels.length) {
         html += `<h3 style="margin:16px 0 8px;color:var(--accent-gold)">⚔️ Активные дуэли (${duels.length})</h3>`;
@@ -44,6 +65,7 @@ function renderObligationsBoard(data, tgId) {
             const isChallenger = String(d.challenger_id) === tgId;
             const isOpponent = String(d.opponent_id) === tgId;
             const bank = Math.round(Number(d.stake) * 2);
+            const oppName = isChallenger ? d.opponent_name : d.challenger_name;
             let btns = '';
 
             if (d.status === 'pending' && isOpponent) {
@@ -54,7 +76,7 @@ function renderObligationsBoard(data, tgId) {
                 btns = `<span style="font-size:12px;color:var(--text-muted)">⏳ Ожидаем подтверждения от ${d.opponent_name}...</span>`;
             } else if (d.status === 'active' && (isChallenger || isOpponent)) {
                 btns = `
-                    <button onclick="actDuel(${d.id}, '${isChallenger ? 'win_opponent' : 'win_challenger'}')" style="flex:1;padding:10px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">🏆 Победил соперник</button>
+                    <button onclick="actDuel(${d.id}, '${isChallenger ? 'win_opponent' : 'win_challenger'}')" style="flex:1;padding:10px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">🏆 Победил ${oppName}</button>
                     <button onclick="actDuel(${d.id}, 'draw')" style="padding:10px;border-radius:8px;border:1px solid var(--text-muted);background:transparent;color:var(--text-primary);cursor:pointer">🤝 Ничья (-4%)</button>`;
             }
 
@@ -67,26 +89,43 @@ function renderObligationsBoard(data, tgId) {
         });
     }
 
-    // 2. Активные векселя
+    // 2. Векселя (ожидающие подписи + активные)
     const veksels = data.veksels || [];
     if (veksels.length) {
         html += `<h3 style="margin:16px 0 8px;color:var(--accent-green)">📜 Долговые векселя (${veksels.length})</h3>`;
         veksels.forEach(v => {
             const isCreditor = String(v.creditor_id) === tgId;
+            const isDebtor = String(v.debtor_id) === tgId;
+            const isGuest = String(v.debtor_id).startsWith('guest_');
             const amtText = Number(v.amount_trs) > 0 ? ` (${v.amount_trs} TRS)` : '';
-            const closeBtn = isCreditor
-                ? `<button onclick="closeVeksel(${v.id})" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">✅ Выполнено (закрыть)</button>`
-                : '';
+            let actionHtml = '';
+
+            if (v.status === 'pending') {
+                if (isDebtor) {
+                    actionHtml = `
+                        <div style="display:flex;gap:8px;margin-top:8px">
+                            <button onclick="confirmVeksel(${v.id}, true)" style="flex:1;padding:8px 12px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">✍️ Подтвердить долг</button>
+                            <button onclick="confirmVeksel(${v.id}, false)" style="padding:8px 12px;border-radius:8px;border:none;background:#F6465D;color:#fff;font-weight:bold;cursor:pointer">✕</button>
+                        </div>`;
+                } else if (isGuest && isCreditor) {
+                    actionHtml = `<button onclick="shareVekselInvite(${v.id}, '${v.title.replace(/'/g, '')}')" style="margin-top:8px;padding:8px 12px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">📤 Отправить ссылку ${v.debtor_name}</button>`;
+                } else {
+                    actionHtml = `<div style="font-size:12px;color:var(--accent-gold);margin-top:6px">⏳ Ожидает подписи от ${v.debtor_name}...</div>`;
+                }
+            } else if (v.status === 'active' && isCreditor) {
+                actionHtml = `<button onclick="closeVeksel(${v.id})" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">✅ Выполнено (закрыть)</button>`;
+            }
+
             html += `
-            <article class="card" style="padding:14px;margin-bottom:10px;border-left:4px solid #0ECB81">
+            <article class="card" style="padding:14px;margin-bottom:10px;border-left:4px solid ${v.status === 'pending' ? '#F0B90B' : '#0ECB81'}">
                 <div style="font-weight:bold">${v.debtor_name} → должен ${v.creditor_name}${amtText}</div>
                 <div style="font-size:14px;color:var(--text-muted);margin-top:4px">«${v.title}»</div>
-                ${closeBtn}
+                ${actionHtml}
             </article>`;
         });
     }
 
-    // 3. Активные сборы
+    // 3. Общие сборы
     const events = data.events || [];
     if (events.length) {
         html += `<h3 style="margin:16px 0 8px;color:var(--text-primary)">🎯 Общие сборы (${events.length})</h3>`;
@@ -152,23 +191,42 @@ async function actDuel(duelId, action) {
 async function createVekselAPI() {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const debtorId = document.getElementById('vekselDebtorSelect')?.value;
+    const guestName = document.getElementById('vekselGuestNameInput')?.value.trim() || '';
     const title = document.getElementById('vekselTitleInput')?.value.trim();
     const amount = Number(document.getElementById('vekselAmountInput')?.value || 0);
 
-    if (!debtorId || !title) {
-        alert('Выберите друга и напишите, что он должен!');
+    if (!debtorId || !title || (debtorId === 'guest' && !guestName)) {
+        alert('Укажите друга (или его имя) и суть обязательства!');
         return;
     }
     const res = await apiRequest('/veksels/create', 'POST', {
         room_id: activeRoomId,
         debtor_id: debtorId,
+        guest_name: guestName,
         creditor_id: String(getTgUserId()),
         title: title,
         amount_trs: amount
     });
     if (res.detail) return alert(res.detail);
     document.getElementById('vekselTitleInput').value = '';
-    alert('📜 Вексель выписан!');
+    if (document.getElementById('vekselGuestNameInput')) document.getElementById('vekselGuestNameInput').value = '';
+
+    await loadVekselsAndDuels();
+    if (res.is_guest && res.veksel_id) {
+        shareVekselInvite(res.veksel_id, title);
+    } else {
+        alert('📜 Вексель отправлен другу на подтверждение!');
+    }
+}
+
+async function confirmVeksel(vekselId, accept) {
+    const res = await apiRequest('/veksels/confirm', 'POST', {
+        veksel_id: vekselId,
+        telegramUserId: getTgUserId(),
+        accept: accept
+    });
+    if (res.detail) return alert(res.detail);
+    if (res.message) alert(res.message);
     await loadVekselsAndDuels();
 }
 
