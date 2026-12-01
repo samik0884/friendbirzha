@@ -4,15 +4,19 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Clearing Bot — MVP</title>
-    <link rel="stylesheet" href="css/theme.css">
+    <link rel="stylesheet" href="css/theme.css?v=01">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
 </head>
 <body>
 <header class="app-header">
     <button id="openSidebar" class="menu-btn">☰</button>
     <span id="currentRoomTitle" style="flex:1;text-align:center;color:var(--accent-gold);font-weight:bold;font-size:18px;">Биржа друзей</span>
+    <div style="display:flex;gap:10px;align-items:center">
+        <!-- Инвайт-кнопка -->
+        <button id="inviteShareBtn" title="📤 Позвать друзей" onclick="shareInviteLink(currentRoomId)" style="background:none;border:none;color:var(--accent-green);font-size:20px;cursor:pointer;padding:8px">📤</button>
+    </div>
     <div style="display:flex;gap:12px;align-items:center">
-        <span id="userBalance" style="color:white;font-weight:bold">102.5 CR</span>
+        <span id="userBalance" style="color:white;font-weight:bold">1000 TRS</span>
         <button id="themeToggle" class="theme-toggle">🌙</button>
     </div>
 </header>
@@ -30,6 +34,10 @@
         </header>
         
         <nav id="tabNav" class="tab-nav">
+            <!-- Список комнат (загрузится динамически) -->
+            <div id="roomsListContainer" style="padding:8px 12px;display:flex;flex-direction:column;gap:4px;overflow-y:auto;max-height:150px">
+                <span style="color:var(--text-muted);font-size:12px;font-weight:bold;padding:4px 8px">Ваше биржи:</span>
+            </div>
             <!-- Вкладка 1: Участники (Market) -->
             <div class="tab-item" data-tab="market">
                 <span>📊 Биржа</span>
@@ -199,12 +207,12 @@
         </article>
     </div>
 
-    <script src="js/theme-switcher.js"></script>
-    <script src="js/app.js"></script>
-    <script src="js/api.js"></script>
-    <script src="js/market.js"></script>
-    <script src="js/veksels.js"></script>
-    <script src="js/quiz.js"></script>
+    <script src="js/theme-switcher.js?v=01"></script>
+    <script src="js/app.js?v=01"></script>
+    <script src="js/api.js?v=01"></script>
+    <script src="js/market.js?v=01"></script>
+    <script src="js/veksels.js?v=01"></script>
+    <script src="js/quiz.js?v=01"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
@@ -241,53 +249,41 @@ function selectAvatar(avatarEmoji) {
 
 // POST создание комнаты
 async function createRoomAPI() {
-    const nickname = document.getElementById('nicknameInput').value.trim();
-    const avatarTemplate = localStorage.getItem('selectedAvatar') || '🚀'; // дефолт
-    
-    console.log('Creating room:', { nickname, avatarTemplate });
-    
+    const nickname = document.getElementById('nicknameInput').value.trim() || 'Игрок';
+    const roomTitle = document.getElementById('roomTitleInput')?.value.trim() || `Биржа ${nickname}`;
+    const avatarTemplate = localStorage.getItem('selectedAvatar') || '🚀';
+    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 905521855;
+
     try {
-        // Telegram initData для auth
-        const initData = window.Telegram.WebApp.initData;
-        
         const response = await fetch('/api/rooms/create', {
             method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-            },
+            headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
                 nickname,
+                roomTitle,
                 avatarTemplate,
-                telegramUserId: window.Telegram.WebApp.initDataUnsafe?.user?.id || null
+                telegramUserId: tgId
             })
         });
-        
-        if (!response.ok) {
-            throw new Error(`Server error ${response.status}`);
-        }
-        
+
+        if (!response.ok) throw new Error(`Server error ${response.status}`);
         const data = await response.json();
-        console.log('Room created:', data); // { roomId: 123, inviteUrl: '...' }
-        
-        window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
-        
-        // Сохраняем roomId для будущих запросов
-        localStorage.setItem('currentRoomId', data.roomId || '');
-        document.getElementById('currentRoomTitle').textContent = nickname;
-        document.getElementById('userBalance').textContent = '102.5 CR';
-        
-        // Переходим на main app
+
+        window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+        localStorage.setItem('currentRoomId', String(data.roomId || ''));
+
         document.getElementById('onboardingTab').classList.remove('active');
         document.getElementById('marketTab').classList.add('active');
-        window.Telegram.WebApp.expand();
+
+        if (typeof loadUserRooms === 'function') {
+            await loadUserRooms();
+        }
     } catch (e) {
-        console.error('Room creation failed:', e);
-        alert(`Ошибка: ${e.message}\nПроверьте, запущен ли бэкенд.`);
-        window.Telegram.WebApp.HapticFeedback.notificationOccurred('error');
+        alert(`Ошибка: ${e.message}`);
+        window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('error');
     }
 }
 
-// Обработчик выбора аватарки (кликом по шаблону)
 document.addEventListener('DOMContentLoaded', function() {
     const avatars = document.querySelectorAll('.avatar-template');
     avatars.forEach(av => {
@@ -296,37 +292,24 @@ document.addEventListener('DOMContentLoaded', function() {
             label.onclick = () => selectAvatar(av.dataset.avatar);
         }
     });
-
-    // Привязка кнопки "Создать и получить ссылку" в Step 2
-    const step2Btn = document.querySelector('#onboardingStep2 p:last-child > button');
-    if (step2Btn) {
-        step2Btn.textContent = '✅ Создать и получить ссылку';
-        step2Btn.onclick = createRoomAPI;
-    }
 });
 
 async function checkUserRooms() {
+    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 905521855;
     try {
-        const response = await fetch('/api/user/rooms', { 
-            method: 'GET', 
-            headers: { 'Content-Type': 'application/json' } 
-        });
-        if (!response.ok) throw new Error('No rooms');
+        const response = await fetch(`/api/user/rooms?telegramUserId=${tgId}`);
+        if (!response.ok) return;
         const data = await response.json();
-        
-        // Если комнаты есть — скрываем onboarding, показываем main app
+
         if (data.rooms && data.rooms.length > 0) {
             document.getElementById('onboardingTab').classList.remove('active');
             document.getElementById('marketTab').classList.add('active');
-            window.Telegram.WebApp.HapticFeedback.notificationOccurred('success');
         }
     } catch (e) {
-        // Нет комнат — остаёмся на onboarding
-        console.log('User needs to create first room:', e.message);
+        console.log('Onboarding active:', e.message);
     }
 }
 
-// Запуск при загрузке страницы
 checkUserRooms();
 </script>
 </body>
