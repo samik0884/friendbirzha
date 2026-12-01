@@ -437,20 +437,28 @@ function applyInstrumentFilter() {
     });
 }
 
-async function loadRoomFeed() {
+let lastFeedHash = '';
+let feedPollTimer = null;
+
+async function loadRoomFeed(forceScroll = false) {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const listEl = document.getElementById('roomFeedList');
     if (!activeRoomId || !listEl) return;
     try {
         const res = await apiRequest(`/room/feed?room_id=${activeRoomId}`);
         const msgs = res.messages || [];
+        const newHash = msgs.map(m => `${m.id}:${m.text}`).join('|');
+
+        if (newHash === lastFeedHash && !forceScroll) return;
+        lastFeedHash = newHash;
+
         if (!msgs.length) {
             listEl.innerHTML = '<div style="color:var(--text-muted);font-size:12px;text-align:center">Лента пока пуста. Напишите первое сообщение!</div>';
             return;
         }
         listEl.innerHTML = msgs.map(m => {
             const isSys = m.kind === 'system';
-            const bg = isSys ? 'rgba(240,185,11,0.12)' : 'rgba(255,255,255,0.04)';
+            const bg = isSys ? 'rgba(240,185,11,0.12)' : 'rgba(128,128,128,0.12)';
             const authorColor = isSys ? 'var(--accent-gold)' : 'var(--accent-green)';
             return `<div style="background:${bg};padding:8px 10px;border-radius:10px;font-size:13px">
                 <span style="color:${authorColor};font-weight:bold">${m.author_name}</span>
@@ -473,5 +481,24 @@ async function sendFeedMessage() {
         telegramUserId: getTgUserId(),
         text: txt
     });
-    await loadRoomFeed();
+    await loadRoomFeed(true);
 }
+
+// Автообновление чата каждые 3 секунды, когда открыта главная вкладка
+function startLiveFeedPolling() {
+    if (feedPollTimer) clearInterval(feedPollTimer);
+    let tick = 0;
+    feedPollTimer = setInterval(() => {
+        if (document.hidden) return;
+        const marketTab = document.getElementById('marketTab');
+        if (marketTab && marketTab.classList.contains('active')) {
+            loadRoomFeed(false);
+            tick++;
+            if (tick % 4 === 0 && typeof loadMarketData === 'function' && currentRoomId) {
+                loadMarketData(currentRoomId);
+            }
+        }
+    }, 3000);
+}
+
+document.addEventListener('DOMContentLoaded', startLiveFeedPolling);
