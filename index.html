@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Clearing Bot — MVP</title>
-    <link rel="stylesheet" href="css/theme.css?v=03332">
+    <title>Биржа друзей</title>
+    <link rel="stylesheet" href="css/theme.css?v=03333">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
@@ -34,7 +34,7 @@
 
     <aside id="sidebar" class="sidebar closed">
         <header class="sidebar-header">
-            <h2 style="margin:0;font-size:18px">CLEARING BOT</h2>
+            <h2 style="margin:0;font-size:18px">Биржа друзей</h2>
             <button id="closeSidebar">✕</button>
         </header>
         <nav id="tabNav" class="tab-nav">
@@ -57,13 +57,16 @@
 
                 <!-- Шаг 1: Никнейм -->
                 <div id="onboardingStep1">
-                    <label style="display:block;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Ваш ник (до 15 символов)</label>
-                    <input type="text" id="nicknameInput" placeholder="Например: AlexK" 
-                           style="width:90%;padding:14px;border-radius:12px;background:var(--bg-secondary);border:1px solid rgba(255,255,255,0.1);color:white;font-size:16px;margin-bottom:24px" autofocus>
-                    <button id="createRoomBtn" class="btn-primary mt-4" onclick="startCreateRoomFlow()" style="width:90%;padding:16px;font-size:18px">
-    ➜ Создать биржу
-</button>
-                </div>
+    <label style="display:block;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Ваш ник для этой биржи (до 15 символов)</label>
+    <input type="text" id="nicknameInput" list="pastNicknamesList" placeholder="Например: AlexK"
+           style="width:90%;padding:14px;border-radius:12px;background:var(--bg-secondary);border:1px solid rgba(255,255,255,0.1);color:white;font-size:16px;margin-bottom:24px">
+    <datalist id="pastNicknamesList"></datalist>
+
+    <button id="createRoomBtn" class="btn-primary mt-4" onclick="startCreateRoomFlow()" style="width:90%;padding:16px;font-size:18px">
+        ➜ Далее
+    </button>
+</div>
+
 
                 <!-- Шаг 2: Аватарка -->
                 <div id="onboardingStep2" style="display:none">
@@ -93,11 +96,7 @@
                         </article>
                     </div>
 
-                    <label style="display:block;margin-top:24px;cursor:pointer;color:var(--text-primary);align-items:center;gap:10px">
-                        🖼️ Загрузить свой аватар (необязательно)
-                        <input type="file" accept="image/*" id="avatarUpload" style="display:none">
-                    </label>
-
+                    
                     <label style="display:block;margin-top:20px;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Название вашей биржи</label>
 <input type="text" id="roomTitleInput" placeholder="Например: Банда лентяев" style="width:100%;padding:14px;border-radius:12px;background:var(--bg-secondary);border:1px solid rgba(255,255,255,0.1);color:white;font-size:16px;margin-bottom:16px">
 
@@ -252,12 +251,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=03332"></script>
-    <script src="js/api.js?v=03332"></script>
-    <script src="js/app.js?v=03332"></script>    
-    <script src="js/market.js?v=03332"></script>
-    <script src="js/veksels.js?v=03332"></script>
-    <script src="js/quiz.js?v=03332"></script>
+    <script src="js/theme-switcher.js?v=03333"></script>
+    <script src="js/api.js?v=03333"></script>
+    <script src="js/app.js?v=03333"></script>    
+    <script src="js/market.js?v=03333"></script>
+    <script src="js/veksels.js?v=03333"></script>
+    <script src="js/quiz.js?v=03333"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
@@ -294,7 +293,17 @@ function selectAvatar(avatarEmoji) {
 
 // POST создание комнаты
 async function createRoomAPI() {
-    const nickname = document.getElementById('nicknameInput').value.trim() || 'Игрок';
+    const tgFirstName = window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name || 'Игрок';
+    const nickname = document.getElementById('nicknameInput')?.value.trim() || tgFirstName.slice(0, 15);
+
+    try {
+        const history = JSON.parse(localStorage.getItem('savedNicknames') || '[]');
+        if (!history.includes(nickname)) {
+            history.unshift(nickname);
+            localStorage.setItem('savedNicknames', JSON.stringify(history.slice(0, 10)));
+        }
+    } catch (e) {}
+
     const roomTitle = document.getElementById('roomTitleInput')?.value.trim() || `Биржа ${nickname}`;
     const avatarTemplate = localStorage.getItem('selectedAvatar') || '🚀';
     const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 905521855;
