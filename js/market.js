@@ -54,7 +54,9 @@ function renderParticipants(members) {
                     <div style="font-weight:bold;font-size:16px;color:var(--text-primary)">${m.nickname}${meBadge}</div>
                     <div style="font-size:13px;color:var(--text-muted)">🎁 за ${wishCost} шт.: ${m.wish || 'Не задано'}</div>
                     ${ownedBadge}
+                    ${getTrustBadge(m)}
                 </div>
+  
             </div>
             <div style="text-align:right">
                 <div style="font-weight:bold;color:var(--accent-gold);font-size:16px">${m.share_price || '10.0'} TRS</div>
@@ -142,4 +144,16 @@ async function issueMyShares(mode, amount) {
     } catch (e) {
         alert('Ошибка выпуска: ' + e.message);
     }
+}
+function getTrustBadge(m) {
+    const done = Number(m.done_count || 0);
+    const active = Number(m.active_debts || 0);
+    let label = '🆕 Стажёр';
+    let color = 'var(--text-muted)';
+    if (done >= 7) { label = `👑 Легенда (${done})`; color = '#F0B90B'; }
+    else if (done >= 3) { label = `🛡️ Профи (${done})`; color = '#0ECB81'; }
+    else if (done >= 1) { label = `🤝 Игрок (${done})`; color = '#60A5FA'; }
+
+    const activeStr = active > 0 ? ` • <span style="color:#F0B90B">⏳ Долгов: ${active}</span>` : '';
+    return `<div style="font-size:11px;margin-top:4px;color:${color};font-weight:600">${label}${activeStr}</div>`;
 }
