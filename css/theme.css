@@ -365,33 +365,54 @@ data-theme="light" .sidebar {
     filter: grayscale(100%);
 }
 
-/* ===== ПОЛНОЦЕННАЯ СВЕТЛАЯ ТЕМА ===== */
+/* ===== ПОЛНОЦЕННАЯ СВЕТЛАЯ ТЕМА (ДНЕВНОЙ БИНАНС) ===== */
+html[data-theme="light"],
+html[data-theme="light"] body,
 [data-theme="light"] body {
-    background: #F4F6F9 !important;
+    background: #EEF1F5 !important;
+    background-image: none !important;
     color: #1E2329 !important;
 }
 
 [data-theme="light"] .app-header {
-    background: rgba(255, 255, 255, 0.95) !important;
-    border-bottom: 1px solid rgba(11, 14, 17, 0.1) !important;
+    background: #FFFFFF !important;
+    border-bottom: 1px solid rgba(11, 14, 17, 0.08) !important;
+    box-shadow: 0 2px 8px rgba(11, 14, 17, 0.04) !important;
 }
 
 [data-theme="light"] .sidebar {
     background: #FFFFFF !important;
-    border-right: 1px solid rgba(11, 14, 17, 0.1) !important;
+    border-right: 1px solid rgba(11, 14, 17, 0.08) !important;
 }
 
+[data-theme="light"] h1,
+[data-theme="light"] h2,
 [data-theme="light"] .tab-item,
 [data-theme="light"] #closeSidebar,
 [data-theme="light"] #userBalance {
     color: #1E2329 !important;
 }
 
+[data-theme="light"] #currentRoomTitle,
+[data-theme="light"] .card h2,
+[data-theme="light"] .card h3 {
+    color: #B47B00 !important;
+}
+
+[data-theme="light"] .pulse-bar {
+    background: rgba(240, 185, 11, 0.16) !important;
+    border: 1px solid rgba(180, 123, 0, 0.25) !important;
+}
+
+[data-theme="light"] .pulse-bar span {
+    color: #9A6700 !important;
+}
+
 [data-theme="light"] .card,
 [data-theme="light"] .participant-card {
     background: #FFFFFF !important;
-    border: 1px solid rgba(11, 14, 17, 0.1) !important;
-    box-shadow: 0 2px 10px rgba(11, 14, 17, 0.05) !important;
+    border: 1px solid rgba(11, 14, 17, 0.08) !important;
+    box-shadow: 0 2px 10px rgba(11, 14, 17, 0.04) !important;
     color: #1E2329 !important;
 }
 
@@ -399,7 +420,13 @@ data-theme="light" .sidebar {
 [data-theme="light"] select {
     background: #F4F6F9 !important;
     color: #1E2329 !important;
-    border: 1px solid rgba(11, 14, 17, 0.18) !important;
+    border: 1px solid rgba(11, 14, 17, 0.16) !important;
+}
+
+[data-theme="light"] #roomsModal,
+[data-theme="light"] #bottomSheet {
+    background: #FFFFFF !important;
+    color: #1E2329 !important;
 }
 
 .btn-primary {
