@@ -400,8 +400,13 @@ function toggleRoomsModal() {
 
 function toggleHomeView() {
     const block = document.getElementById('homeMembersBlock');
+    const btn = document.getElementById('btnShowMembers');
     if (!block) return;
-    block.style.display = (block.style.display === 'none') ? 'block' : 'none';
+    const isHidden = block.style.display === 'none';
+    block.style.display = isHidden ? 'block' : 'none';
+    if (btn) {
+        btn.style.border = isHidden ? '2px solid var(--accent-gold)' : '1px solid rgba(255,255,255,0.08)';
+    }
 }
 
 function openObligationsTab() {

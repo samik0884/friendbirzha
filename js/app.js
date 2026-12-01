@@ -61,6 +61,18 @@ function openNewRoomOnboarding() {
     document.getElementById('onboardingTab').classList.add('active');
     document.getElementById('onboardingStep1').style.display = 'block';
     document.getElementById('onboardingStep2').style.display = 'none';
+
+    const tgName = (window.Telegram?.WebApp?.initDataUnsafe?.user?.first_name || '').slice(0, 15);
+    let history = [];
+    try { history = JSON.parse(localStorage.getItem('savedNicknames') || '[]'); } catch (e) {}
+    if (tgName && !history.includes(tgName)) history.push(tgName);
+
+    const nickInput = document.getElementById('nicknameInput');
+    const dataList = document.getElementById('pastNicknamesList');
+    if (nickInput && history.length > 0) nickInput.value = history[0];
+    if (dataList) {
+        dataList.innerHTML = history.map(n => `<option value="${n}">`).join('');
+    }
 }
 
 /** Переключение между комнатами */
