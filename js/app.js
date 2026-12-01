@@ -123,6 +123,8 @@ document.addEventListener('DOMContentLoaded', async () => {
                 content.classList.toggle('active', content.id === `${targetTab}Tab`);
             });
             closeSidebar();
+            if (targetTab === 'veksels' && typeof loadVekselsAndDuels === 'function') loadVekselsAndDuels();
+
         });
     });
 });
@@ -213,6 +215,10 @@ function openBottomSheet(member) {
                     <button onclick="executeTrade('${member.telegram_id}', 'redeem')" style="width:100%;padding:12px;border-radius:10px;border:none;background:#0B0E11;color:#F0B90B;font-weight:bold;font-size:14px;cursor:pointer;margin-top:4px">
                         🎁 Обналичить (нужно ${wCost} шт.)
                     </button>
+                    <button onclick="quickDuelWithMember('${member.telegram_id}')" style="width:100%;padding:11px;border-radius:10px;border:1px solid #0B0E11;background:transparent;color:#0B0E11;font-weight:bold;font-size:14px;cursor:pointer;margin-top:4px">
+    ⚔️ Вызвать на дуэль
+                    </button>
+
                 </div>
             `;
         }

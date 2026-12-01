@@ -1,69 +1,224 @@
-// Veksels tab logic
-const vekselCard = document.querySelector('.veksel-card');
-if (vekselCard) {
-    // Клик по карточке векселя открывает Bottom Sheet с настройкой обеспечения
-    vekselCard.addEventListener('click', () => {
-        openBottomSheet();
-        
-        // Показываем форму настройки обеспечения пользователя
-        const sheetContent = document.querySelector('#bottomSheet .card');
-        if (sheetContent) {
-            sheetContent.innerHTML = `
-                <div style="text-align:center;">
-                    <h2>⚙️ Настройка обеспечения</h2>
-                    <p style="margin:16px 0;opacity:0.8">Ваш текущий залог в векселях:</p>
-                    
-                    <div class="pulse-bar" style="height:50px;background:rgba(234,179,8,0.1);margin-bottom:24px;border-radius:12px">
-                        <span id="vekselBalance">+2.3 CR</span>
-                    </div>
-                    
-                    <label style="display:block;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Увеличить залог:</label>
-                    <input type="number" min="0" step="1" value="5" placeholder="Сумма в CR">
-                    
-                    <button class="btn-primary mt-4" style="width:90%;padding:16px;font-size:18px">✔ Подтвердить залог</button>
-                </div>
-            `;
-        }
-    });
+// Veksels, Duels & Events live board (MVP 1.1)
+let roomMembersCache = [];
+
+async function loadVekselsAndDuels() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const boardEl = document.getElementById('obligationsBoard');
+    if (!activeRoomId || !boardEl) return;
+
+    const tgId = String(getTgUserId());
+    try {
+        const [mData, vData] = await Promise.all([
+            apiRequest(`/market/users?room_id=${activeRoomId}&telegramUserId=${tgId}`),
+            apiRequest(`/veksels/list?room_id=${activeRoomId}`)
+        ]);
+        roomMembersCache = mData.members || [];
+        fillSelectsWithMembers();
+        renderObligationsBoard(vData, tgId);
+    } catch (e) {
+        console.error('Ошибка загрузки обязательств:', e);
+    }
 }
 
-// Клик по кнопке "Создать Вексель" открывает Bottom Sheet с формой
-const createVekselsBtn = document.querySelector('.veksel-card button');
-if (createVekselsBtn) {
-    createVekselsBtn.addEventListener('click', () => {
-        openBottomSheet();
-        
-        const sheetContent = document.querySelector('#bottomSheet .card');
-        if (sheetContent) {
-            sheetContent.innerHTML = `
-                <div style="text-align:center;">
-                    <h2>📜 Создать Вексель</h2>
-                    <p style="margin:16px 0;opacity:0.8">Вызови друга на долг или испытание.</p>
-                    
-                    <label style="display:block;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Название:</label>
-                    <input type="text" id="vekselNameInput" placeholder="Флеш-сейл в 18:00">
-                    
-                    <label style="display:block;margin-top:16px;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Сумма (CR):</label>
-                    <input type="number" id="vekselAmountInput" placeholder="5">
-                    
-                    <div class="pulse-bar" style="height:40px;background:#2ecc71;margin-bottom:24px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-weight:bold;color:white">
-                        <span>🟢 Активен</span>
-                    </div>
-                    
-                    <button class="btn-primary" style="width:90%;padding:16px;font-size:18px">✔ Подписать вексель</button>
-                </div>
-            `;
-        }
-    });
+function fillSelectsWithMembers() {
+    const tgId = String(getTgUserId());
+    const others = roomMembersCache.filter(m => String(m.telegram_id) !== tgId);
+    const optsHtml = others.map(m => `<option value="${m.telegram_id}">${m.avatar_url || '🚀'} ${m.nickname}</option>`).join('');
+
+    const duelSel = document.getElementById('duelOpponentSelect');
+    const vekselSel = document.getElementById('vekselDebtorSelect');
+    if (duelSel && optsHtml) duelSel.innerHTML = optsHtml;
+    if (vekselSel && optsHtml) vekselSel.innerHTML = optsHtml;
 }
 
-// Закрытие Bottom Sheet при клике вне карточки (по желанию)
-const mainContent = document.getElementById('appContent');
-if (mainContent) {
-    mainContent.addEventListener('click', () => {
-        // Если клик был не на самой карточке — закрываем sheet
-        if (!event.target.closest('.card')) {
-            closeBottomSheet();
-        }
+function renderObligationsBoard(data, tgId) {
+    const boardEl = document.getElementById('obligationsBoard');
+    if (!boardEl) return;
+    let html = '';
+
+    // 1. Активные и ожидающие дуэли
+    const duels = (data.duels || []).filter(d => d.status === 'pending' || d.status === 'active');
+    if (duels.length) {
+        html += `<h3 style="margin:16px 0 8px;color:var(--accent-gold)">⚔️ Активные дуэли (${duels.length})</h3>`;
+        duels.forEach(d => {
+            const isChallenger = String(d.challenger_id) === tgId;
+            const isOpponent = String(d.opponent_id) === tgId;
+            const bank = Math.round(Number(d.stake) * 2);
+            let btns = '';
+
+            if (d.status === 'pending' && isOpponent) {
+                btns = `
+                    <button onclick="actDuel(${d.id}, 'accept')" style="flex:1;padding:10px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">⚔️ Принять (-${d.stake} TRS)</button>
+                    <button onclick="actDuel(${d.id}, 'decline')" style="padding:10px;border-radius:8px;border:none;background:#F6465D;color:#fff;font-weight:bold;cursor:pointer">✕</button>`;
+            } else if (d.status === 'pending' && isChallenger) {
+                btns = `<span style="font-size:12px;color:var(--text-muted)">⏳ Ожидаем подтверждения от ${d.opponent_name}...</span>`;
+            } else if (d.status === 'active' && (isChallenger || isOpponent)) {
+                btns = `
+                    <button onclick="actDuel(${d.id}, '${isChallenger ? 'win_opponent' : 'win_challenger'}')" style="flex:1;padding:10px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">🏆 Победил соперник</button>
+                    <button onclick="actDuel(${d.id}, 'draw')" style="padding:10px;border-radius:8px;border:1px solid var(--text-muted);background:transparent;color:var(--text-primary);cursor:pointer">🤝 Ничья (-4%)</button>`;
+            }
+
+            html += `
+            <article class="card" style="padding:14px;margin-bottom:10px;border-left:4px solid #F0B90B">
+                <div style="font-weight:bold;color:var(--text-primary)">⚔️ ${d.challenger_name} vs ${d.opponent_name} • Банк: <span style="color:#F0B90B">${bank} TRS</span></div>
+                <div style="font-size:14px;color:var(--text-muted);margin:6px 0">Условие: «${d.condition}»</div>
+                <div style="display:flex;gap:8px;margin-top:8px">${btns}</div>
+            </article>`;
+        });
+    }
+
+    // 2. Активные векселя
+    const veksels = data.veksels || [];
+    if (veksels.length) {
+        html += `<h3 style="margin:16px 0 8px;color:var(--accent-green)">📜 Долговые векселя (${veksels.length})</h3>`;
+        veksels.forEach(v => {
+            const isCreditor = String(v.creditor_id) === tgId;
+            const amtText = Number(v.amount_trs) > 0 ? ` (${v.amount_trs} TRS)` : '';
+            const closeBtn = isCreditor
+                ? `<button onclick="closeVeksel(${v.id})" style="margin-top:8px;padding:8px 14px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">✅ Выполнено (закрыть)</button>`
+                : '';
+            html += `
+            <article class="card" style="padding:14px;margin-bottom:10px;border-left:4px solid #0ECB81">
+                <div style="font-weight:bold">${v.debtor_name} → должен ${v.creditor_name}${amtText}</div>
+                <div style="font-size:14px;color:var(--text-muted);margin-top:4px">«${v.title}»</div>
+                ${closeBtn}
+            </article>`;
+        });
+    }
+
+    // 3. Активные сборы
+    const events = data.events || [];
+    if (events.length) {
+        html += `<h3 style="margin:16px 0 8px;color:var(--text-primary)">🎯 Общие сборы (${events.length})</h3>`;
+        events.forEach(ev => {
+            const isCreator = String(ev.creator_id) === tgId;
+            const pinBadge = isCreator ? `<div style="color:#F0B90B;font-weight:bold;margin-top:4px">🔑 PIN для друзей: ${ev.pin_code}</div>` : '';
+            html += `
+            <article class="card" style="padding:14px;margin-bottom:10px">
+                <div style="font-weight:bold">🎯 ${ev.title} (Организатор: ${ev.creator_name})</div>
+                <div style="font-size:12px;color:var(--text-muted)">Отметились: ${ev.checkins || 0} чел. • Бонус +2% к курсу</div>
+                ${pinBadge}
+                <div style="display:flex;gap:8px;margin-top:8px">
+                    <input type="text" id="pinInput_${ev.id}" maxlength="4" placeholder="4-значный PIN" style="width:120px;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.2);background:var(--bg-secondary);color:var(--text-primary)">
+                    <button onclick="checkinEvent(${ev.id})" style="padding:8px 14px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">Я пришёл!</button>
+                </div>
+            </article>`;
+        });
+    }
+
+    if (!html) {
+        html = '<p style="color:var(--text-muted);text-align:center;margin-top:20px">Пока нет активных дуэлей, векселей или сборов. Создайте первый выше!</p>';
+    }
+    boardEl.innerHTML = html;
+}
+async function createDuelAPI() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const opponentId = document.getElementById('duelOpponentSelect')?.value;
+    const condition = document.getElementById('duelConditionInput')?.value.trim();
+    const stake = Number(document.getElementById('duelStakeInput')?.value || 0);
+
+    if (!opponentId || !condition || stake <= 0) {
+        alert('Выберите соперника, введите условие спора и ставку в TRS!');
+        return;
+    }
+    const res = await apiRequest('/duels/create', 'POST', {
+        room_id: activeRoomId,
+        challenger_id: getTgUserId(),
+        opponent_id: opponentId,
+        condition: condition,
+        stake: stake
+    });
+    if (res.detail) return alert(res.detail);
+    document.getElementById('duelConditionInput').value = '';
+    window.Telegram?.WebApp?.HapticFeedback?.notificationOccurred('success');
+    alert('⚔️ Вызов на дуэль отправлен!');
+    await loadVekselsAndDuels();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+async function actDuel(duelId, action) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const res = await apiRequest('/duels/action', 'POST', {
+        duel_id: duelId,
+        actor_id: getTgUserId(),
+        action: action
+    });
+    if (res.detail) return alert(res.detail);
+    if (res.message) alert(res.message);
+    await loadVekselsAndDuels();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+async function createVekselAPI() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const debtorId = document.getElementById('vekselDebtorSelect')?.value;
+    const title = document.getElementById('vekselTitleInput')?.value.trim();
+    const amount = Number(document.getElementById('vekselAmountInput')?.value || 0);
+
+    if (!debtorId || !title) {
+        alert('Выберите друга и напишите, что он должен!');
+        return;
+    }
+    const res = await apiRequest('/veksels/create', 'POST', {
+        room_id: activeRoomId,
+        debtor_id: debtorId,
+        creditor_id: String(getTgUserId()),
+        title: title,
+        amount_trs: amount
+    });
+    if (res.detail) return alert(res.detail);
+    document.getElementById('vekselTitleInput').value = '';
+    alert('📜 Вексель выписан!');
+    await loadVekselsAndDuels();
+}
+
+async function closeVeksel(vekselId) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const res = await apiRequest('/veksels/close', 'POST', {
+        veksel_id: vekselId,
+        telegramUserId: getTgUserId()
+    });
+    if (res.detail) return alert(res.detail);
+    alert(res.message || '✅ Вексель закрыт!');
+    await loadVekselsAndDuels();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+async function createEventAPI() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const title = document.getElementById('eventTitleInput')?.value.trim();
+    if (!title) return alert('Введите название сбора!');
+    const res = await apiRequest('/events/create', 'POST', {
+        room_id: activeRoomId,
+        creator_id: getTgUserId(),
+        title: title
+    });
+    if (res.detail) return alert(res.detail);
+    document.getElementById('eventTitleInput').value = '';
+    alert(`🎯 Сбор создан! Ваш PIN-код для друзей: ${res.pin_code}`);
+    await loadVekselsAndDuels();
+}
+
+async function checkinEvent(eventId) {
+    const pin = document.getElementById(`pinInput_${eventId}`)?.value.trim();
+    if (!pin) return alert('Введите 4-значный PIN-код!');
+    const res = await apiRequest('/events/checkin', 'POST', {
+        event_id: eventId,
+        user_id: getTgUserId(),
+        pin_code: pin
+    });
+    if (res.detail) return alert(res.detail);
+    alert(res.message);
+    await loadVekselsAndDuels();
+}
+
+function quickDuelWithMember(opponentId) {
+    closeBottomSheet();
+    document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+    document.getElementById('vekselsTab').classList.add('active');
+    loadVekselsAndDuels().then(() => {
+        const sel = document.getElementById('duelOpponentSelect');
+        if (sel) sel.value = String(opponentId);
+        document.getElementById('duelConditionInput')?.focus();
     });
 }
