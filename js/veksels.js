@@ -54,6 +54,85 @@ function renderObligationsBoard(data, tgId) {
     if (!boardEl) return;
     let html = '';
 
+    // 0. Тотализатор (ставки Да/Нет)
+    const bets = data.bets || [];
+    if (bets.length) {
+        html += `<h3 style="margin:8px 0;color:var(--text-primary)">🎲 Тотализатор (${bets.length})</h3>`;
+        bets.forEach(b => {
+            const isCreator = String(b.creator_id) === tgId;
+            const myStake = b.stakes_map && b.stakes_map[tgId];
+            let actionHtml = '';
+            if (myStake) {
+                const sLabel = myStake.side === 'yes' ? '✅ ДА' : '❌ НЕТ';
+                actionHtml = `<div style="font-size:13px;color:var(--accent-gold);margin-top:6px">Ваша ставка: <b>${myStake.amount} TRS</b> на ${sLabel}</div>`;
+            } else {
+                actionHtml = `
+                    <div style="display:flex;gap:6px;margin-top:8px">
+                        <input type="number" id="betStake_${b.id}" value="50" min="1" style="width:85px;padding:8px;border-radius:8px">
+                        <button onclick="placeBetStake(${b.id}, 'yes')" style="flex:1;padding:8px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">✅ ДА</button>
+                        <button onclick="placeBetStake(${b.id}, 'no')" style="flex:1;padding:8px;border-radius:8px;border:none;background:#F6465D;color:#fff;font-weight:bold;cursor:pointer">❌ НЕТ</button>
+                    </div>`;
+            }
+            const resolveHtml = isCreator ? `
+                <div style="display:flex;gap:8px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08)">
+                    <button onclick="resolveBet(${b.id}, 'yes')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #0ECB81;background:transparent;color:#0ECB81;font-size:12px;cursor:pointer">Итог: Победило ДА</button>
+                    <button onclick="resolveBet(${b.id}, 'no')" style="flex:1;padding:7px;border-radius:8px;border:1px solid #F6465D;background:transparent;color:#F6465D;font-size:12px;cursor:pointer">Итог: Победило НЕТ</button>
+                </div>` : '';
+
+            html += `
+            <article class="card board-item" data-kind="bet" style="padding:14px;margin-bottom:10px;border-left:4px solid #A855F7">
+                <div style="font-weight:bold">🎲 ${b.question}</div>
+                <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Автор: ${b.creator_name} • Комиссия биржи: 10% 🔥</div>
+                <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:13px">
+                    <span style="color:var(--accent-green)">✅ ДА: <b>${b.yes_pool} TRS</b></span>
+                    <span style="color:var(--accent-red)">❌ НЕТ: <b>${b.no_pool} TRS</b></span>
+                </div>
+                ${actionHtml}
+                ${resolveHtml}
+            </article>`;
+        });
+    }
+async function createBetAPI() {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const question = document.getElementById('betQuestionInput')?.value.trim();
+    const side = document.getElementById('betMySideSelect')?.value || 'yes';
+    const amount = Number(document.getElementById('betAmountInput')?.value || 0);
+    if (!question || amount <= 0) return alert('Введите вопрос и размер ставки!');
+    const res = await apiRequest('/bets/create', 'POST', {
+        room_id: activeRoomId, creator_id: getTgUserId(), question, side, amount
+    });
+    if (res.detail) return alert(res.detail);
+    document.getElementById('betQuestionInput').value = '';
+    openObligationsTab();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+async function placeBetStake(betId, side) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const amount = Number(document.getElementById(`betStake_${betId}`)?.value || 0);
+    if (amount <= 0) return alert('Укажите ставку в TRS!');
+    const res = await apiRequest('/bets/stake', 'POST', {
+        bet_id: betId, user_id: getTgUserId(), side, amount
+    });
+    if (res.detail) return alert(res.detail);
+    alert(res.message);
+    await loadVekselsAndDuels();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+async function resolveBet(betId, winnerSide) {
+    const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    if (!confirm('Подвести итог тотализатора и выплатить банк победителям (минус 10% комиссии)?')) return;
+    const res = await apiRequest('/bets/resolve', 'POST', {
+        bet_id: betId, actor_id: getTgUserId(), winner_side: winnerSide
+    });
+    if (res.detail) return alert(res.detail);
+    alert(res.message);
+    await loadVekselsAndDuels();
+    if (typeof loadMarketData === 'function') await loadMarketData(activeRoomId);
+}
+
+
     // 1. Дуэли
     const duels = (data.duels || []).filter(d => d.status === 'pending' || d.status === 'active');
     if (duels.length) {
