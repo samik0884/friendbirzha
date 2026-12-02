@@ -51,13 +51,35 @@ async function loadMarketData(roomId) {
                 const re = document.getElementById('roomEmojiInput');
                 const rc = document.getElementById('roomCurrInput');
                 const rm = document.getElementById('roomMottoInput');
-                if (re && !re.value) re.value = meta.remoji || '🏛';
-                if (rc && !rc.value) rc.value = currentRoomCurrency;
-                if (rm && !rm.value) rm.value = meta.rmotto || '';
+                if (re && document.activeElement !== re) re.value = meta.remoji || '🏛';
+                if (rc && document.activeElement !== rc) rc.value = currentRoomCurrency;
+                if (rm && document.activeElement !== rm) rm.value = meta.rmotto || '';
+            }
+        }
+
+        const mText = (meta.rmotto || '').trim();
+        const rEmoji = meta.remoji || '🏛';
+        const mottoEl = document.getElementById('roomMottoBanner');
+        if (mottoEl) {
+            if (mText) {
+                mottoEl.textContent = `${rEmoji} «${mText}»`;
+                mottoEl.style.display = 'block';
+            } else {
+                mottoEl.style.display = 'none';
+            }
+        }
+        const sideMottoEl = document.getElementById('sidebarRoomMotto');
+        if (sideMottoEl) {
+            if (mText) {
+                sideMottoEl.textContent = `«${mText}»`;
+                sideMottoEl.style.display = 'block';
+            } else {
+                sideMottoEl.style.display = 'none';
             }
         }
 
         const pulseText = data.pulse_text || '📈 Рынок открыт — торги идут!';
+
         if (pulseBar) pulseBar.innerHTML = `<span id="pulseValue">${pulseText}</span>`;
         const sheetPulseValue = document.getElementById('sheetPulseValue');
         if (sheetPulseValue) sheetPulseValue.textContent = pulseText;

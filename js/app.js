@@ -52,6 +52,14 @@ function renderRoomList() {
     </div>`;
 
     container.innerHTML = html;
+    const sideSel = document.getElementById("sidebarRoomSelect");
+    if (sideSel) {
+        sideSel.innerHTML = roomsList.map((room, idx) => {
+            const rLabel = room.name || room.title || `Биржа #${idx + 1}`;
+            return `<option value="${room.id}" ${currentRoomId === room.id ? "selected" : ""}>🏛 ${rLabel}</option>`;
+        }).join("");
+    }
+
 }
 async function leaveOrDeleteCurrentRoom(newCreatorId = '') {
     if (!currentRoomId) return;
