@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Биржа друзей</title>
-    <link rel="stylesheet" href="css/theme.css?v=03358">
+    <link rel="stylesheet" href="css/theme.css?v=03357">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
@@ -360,16 +360,21 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=03358"></script>
-    <script src="js/api.js?v=03358"></script>
-    <script src="js/app.js?v=03358"></script>    
-    <script src="js/market.js?v=03358"></script>
-    <script src="js/veksels.js?v=03358"></script>
-    <script src="js/quiz.js?v=03358"></script>
-    <script src="js/superadmin.js?v=03358"></script>
-    <script src="https://adsgram.ai"></script>
-    <script src="js/bank.js?v=03358"></script>
-    <script src="js/games.js?v=03358"></script>
+    <script src="js/theme-switcher.js?v=03357"></script>
+    <script src="js/api.js?v=03357"></script>
+    <script src="js/app.js?v=03357"></script>    
+    <script src="js/market.js?v=03357"></script>
+    <script src="js/veksels.js?v=03357"></script>
+    <script src="js/quiz.js?v=03357"></script>
+    <script src="js/superadmin.js?v=03357"></script>
+    <script>
+var s = document.createElement('script');
+s.src = 'https://' + 'sad.adsgram' + '.ai/js/' + 'sad.min.js';
+document.head.appendChild(s);
+</script>
+
+    <script src="js/bank.js?v=03357"></script>
+    <script src="js/games.js?v=03357"></script>
 
 
     <!-- Скрипт для onboarding -->
@@ -423,7 +428,7 @@ async function createRoomAPI() {
     const currencyName = (document.getElementById('newRoomCurrInput')?.value.trim() || 'TRS').toUpperCase();
     const currencyTicker = (document.getElementById('newRoomTickerInput')?.value.trim() || currencyName.slice(0, 4) || 'TRS').toUpperCase();
     const avatarTemplate = localStorage.getItem('selectedAvatar') || '🚀';
-    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 905521855;
+    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'guest_' + Math.floor(Math.random()*900000);
 
     try {
         const response = await fetch('/api/rooms/create', {
@@ -470,7 +475,8 @@ document.addEventListener('DOMContentLoaded', function() {
 });
 
 async function checkUserRooms() {
-    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 905521855;
+    const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 'guest_' + Math.floor(Math.random()*900000);
+
     try {
         const response = await fetch(`/api/user/rooms?telegramUserId=${tgId}`);
         if (!response.ok) return;
