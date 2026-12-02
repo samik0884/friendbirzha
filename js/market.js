@@ -1,5 +1,7 @@
 // Market tab logic — REAL TRADING, WISH COST, FRAMES & CUSTOM CURRENCY
 let currentRoomCurrency = 'TRS';
+let currentRoomTicker = 'TRS';
+
 const pulseBar = document.getElementById('pulseBar');
 
 function getFrameStyle(frame) {
@@ -20,10 +22,12 @@ async function loadMarketData(roomId) {
         const data = await apiRequest(`/market/users?room_id=${activeRoomId}&telegramUserId=${tgId}`);
         const meta = data.room_meta || {};
         currentRoomCurrency = meta.curr || 'TRS';
+        currentRoomTicker = (meta.ticker || 'TRS').toUpperCase();
 
         const balance = data.user?.balance ?? 1000;
         const balanceEl = document.getElementById('userBalance');
         if (balanceEl) balanceEl.textContent = `${balance} ${currentRoomCurrency}`;
+
 
         const members = data.members || [];
         const me = members.find(x => String(x.telegram_id) === String(tgId));
@@ -50,9 +54,11 @@ async function loadMarketData(roomId) {
             if (isRoomCreator) {
                 const re = document.getElementById('roomEmojiInput');
                 const rc = document.getElementById('roomCurrInput');
+                const rt = document.getElementById('roomTickerInput');
                 const rm = document.getElementById('roomMottoInput');
                 if (re && document.activeElement !== re) re.value = meta.remoji || '🏛';
                 if (rc && document.activeElement !== rc) rc.value = currentRoomCurrency;
+                if (rt && document.activeElement !== rt) rt.value = currentRoomTicker;
                 if (rm && document.activeElement !== rm) rm.value = meta.rmotto || '';
             }
         }
@@ -128,7 +134,7 @@ function renderParticipants(members) {
                 </div>
             </div>
             <div style="text-align:right">
-                <div style="font-weight:bold;color:var(--accent-gold);font-size:16px">${m.share_price || '10.0'} ${currentRoomCurrency}</div>
+                <div style="font-weight:bold;color:var(--accent-gold);font-size:16px">${m.share_price || '10.0'} ${currentRoomTicker}</div>
                 <div style="font-size:12px;color:${pctColor}">${pctArrow} ${Math.abs(pct)}%</div>
             </div>
         </article>`;
@@ -255,11 +261,14 @@ async function saveMyProfileAPI() {
 
 async function saveRoomSettingsAPI() {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+    const currName = document.getElementById('roomCurrInput')?.value.trim() || 'TRS';
+    const rawTicker = document.getElementById('roomTickerInput')?.value.trim() || '';
     const res = await apiRequest('/rooms/settings', 'POST', {
         room_id: activeRoomId,
         telegramUserId: getTgUserId(),
         room_emoji: document.getElementById('roomEmojiInput')?.value.trim() || '🏛',
-        currency_name: document.getElementById('roomCurrInput')?.value.trim() || 'TRS',
+        currency_name: currName,
+        currency_ticker: rawTicker || 'TRS',
         room_motto: document.getElementById('roomMottoInput')?.value.trim() || ''
     });
     if (res.detail) return alert(res.detail);
