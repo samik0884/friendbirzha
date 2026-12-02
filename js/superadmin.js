@@ -348,3 +348,28 @@
         });
     };
 })();
+// === Отображение результатов голосования за Командные игры в Супер-админке ===
+(function () {
+    var origOpen2 = window.openSuperAdminModal;
+    window.openSuperAdminModal = function () {
+        if (origOpen2) origOpen2();
+        var initData = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || '';
+        fetch(BASE_URL + '/admin/votes', {
+            headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (v) {
+            var modalBox = document.querySelector('#superAdminModal > div');
+            if (!modalBox) return;
+            var old = document.getElementById('saVotesBanner');
+            if (old) old.remove();
+            var banner = document.createElement('div');
+            banner.id = 'saVotesBanner';
+            banner.style.cssText = 'padding:8px 10px;border-radius:10px;background:rgba(14,203,129,0.12);border:1px solid rgba(14,203,129,0.35);font-size:12px;margin-bottom:10px;display:flex;justify-content:space-between';
+            banner.innerHTML = '<span>🎭 Голоса за Мафию/Монополию:</span><b>👍 ' + (v.yes || 0) + '  |  👎 ' + (v.no || 0) + '</b>';
+            var body = document.getElementById('superAdminBody');
+            if (body) modalBox.insertBefore(banner, body);
+        })
+        .catch(function () {});
+    };
+})();
