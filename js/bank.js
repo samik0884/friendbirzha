@@ -258,3 +258,77 @@
 
     document.addEventListener('DOMContentLoaded', injectBankUI);
 })();
+// === Витрина продажи банковских долгов (24ч) в «Событиях и долгах» ===
+(function () {
+    function loadForSaleLoansIntoBoard() {
+        var board = document.getElementById('obligationsBoard');
+        var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+        if (!board || !rid) return;
+
+        fetch(BASE_URL + '/bank/loans/for-sale?room_id=' + rid)
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
+                var oldBox = document.getElementById('bankForSaleLoansBox');
+                if (oldBox) oldBox.remove();
+
+                var loans = data.loans || [];
+                if (!loans.length) return;
+
+                var myId = String(getTgUserId());
+                var tk = (typeof currentRoomTicker !== 'undefined' && currentRoomTicker) ? currentRoomTicker : 'TRS';
+                var box = document.createElement('div');
+                box.id = 'bankForSaleLoansBox';
+                box.style.marginBottom = '14px';
+
+                var title = document.createElement('h3');
+                title.textContent = '🏦 Продажа долгов Банка (24ч) — ' + loans.length;
+                title.style.cssText = 'margin:8px 0;color:#F6465D';
+                box.appendChild(title);
+
+                loans.forEach(function (ln) {
+                    var leftSec = Math.max(0, Math.floor(Number(ln.sale_end_ts || 0) - Date.now() / 1000));
+                    var hrs = Math.floor(leftSec / 3600);
+                    var mins = Math.floor((leftSec % 3600) / 60);
+                    var isMe = String(ln.user_id) === myId;
+
+                    var card = document.createElement('article');
+                    card.className = 'card board-item';
+                    card.dataset.kind = 'veksel';
+                    card.style.cssText = 'padding:14px;margin-bottom:10px;border-left:4px solid #F6465D;background:rgba(246,70,93,0.08)';
+                    card.innerHTML = [
+                        '<div style="font-weight:bold;color:#F6465D">🚨 Должник: ' + ln.debtor_name + ' • Сумма: ' + ln.remaining_due + ' ' + tk + '</div>',
+                        '<div style="font-size:12px;color:var(--text-muted);margin-top:4px">⏳ До санкций (-10% к курсу акций): <b>' + hrs + 'ч ' + mins + 'м</b></div>',
+                        isMe
+                            ? '<button onclick="openBankModal()" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">💸 Погасить или отработать за рекламу в Банке</button>'
+                            : '<button onclick="buyoutBankLoan(' + ln.id + ',' + ln.remaining_due + ')" style="width:100%;margin-top:8px;padding:9px;border-radius:8px;border:none;background:#F0B90B;color:#0B0E11;font-weight:bold;cursor:pointer">🤝 Выкупить долг за ' + ln.remaining_due + ' ' + tk + ' (получить вексель)</button>'
+                    ].join('');
+                    box.appendChild(card);
+                });
+
+                board.insertBefore(box, board.firstChild);
+            })
+            .catch(function () {});
+    }
+
+    window.buyoutBankLoan = function (loanId, price) {
+        if (!confirm('Выкупить долг за ' + price + '? Должник получит спасение от санкций, а вам оформится официальный Вексель на эту сумму.')) return;
+        fetch(BASE_URL + '/bank/loan/buyout', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ loan_id: loanId, buyer_id: String(getTgUserId()) })
+        })
+        .then(function (r) { return r.json().then(function (d) { if (!r.ok) throw new Error(d.detail || 'Ошибка'); return d; }); })
+        .then(function (res) {
+            alert(res.message);
+            if (typeof loadVekselsAndDuels === 'function') loadVekselsAndDuels();
+            if (typeof loadMarketData === 'function' && currentRoomId) loadMarketData(currentRoomId);
+        })
+        .catch(function (e) { alert(e.message); });
+    };
+
+    var origLoadVD = window.loadVekselsAndDuels;
+    window.loadVekselsAndDuels = async function () {
+        if (origLoadVD) await origLoadVD();
+        loadForSaleLoansIntoBoard();
+    };
+})();
