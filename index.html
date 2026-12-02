@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Биржа друзей</title>
-    <link rel="stylesheet" href="css/theme.css?v=03348">
+    <link rel="stylesheet" href="css/theme.css?v=03350">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
@@ -37,6 +37,13 @@
             <h2 style="margin:0;font-size:18px">Биржа друзей</h2>
             <button id="closeSidebar">✕</button>
         </header>
+                <!-- Текущая биржа и её девиз в левой шторке -->
+        <div style="padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(240,185,11,0.06)">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Текущая биржа:</div>
+            <select id="sidebarRoomSelect" onchange="switchToRoom(this.value)" style="width:100%;padding:8px 10px;border-radius:10px;background:var(--bg-secondary);border:1px solid rgba(240,185,11,0.35);color:var(--accent-gold);font-weight:bold;font-size:14px;cursor:pointer"></select>
+            <div id="sidebarRoomMotto" style="display:none;margin-top:6px;font-size:12px;color:var(--text-primary);font-style:italic;line-height:1.35"></div>
+        </div>
+
         <!-- Мини-профиль игрока в левом меню -->
         <div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02)">
             <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
@@ -90,7 +97,8 @@
             </div>
         </div>
 
-        <nav id="tabNav" class="tab-nav">
+        <nav id="tabNav" class="tab-nav" style="padding-bottom:50vh">
+
             <div class="tab-item" data-tab="market"><span>🏠 Главная и чат</span></div>
             <div class="tab-item" data-tab="createAction"><span>📋 Долги, Дуэли & Сборы</span></div>
             <div class="tab-item" data-tab="quiz"><span>🧠 Турнир дня</span></div>
@@ -165,6 +173,8 @@
 
                 <!-- Главная (Market + Лента) -->
         <section id="marketTab" class="tab-content">
+            <div id="roomMottoBanner" style="display:none;text-align:center;padding:8px 12px;margin-bottom:10px;border-radius:12px;background:rgba(240,185,11,0.1);border:1px solid rgba(240,185,11,0.25);color:var(--accent-gold);font-size:13px;font-style:italic"></div>
+
             <div id="pulseBar" class="pulse-bar">
                 <span id="pulseValue">Загрузка пульса...</span>
             </div>
@@ -318,12 +328,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=03348"></script>
-    <script src="js/api.js?v=03348"></script>
-    <script src="js/app.js?v=03348"></script>    
-    <script src="js/market.js?v=03348"></script>
-    <script src="js/veksels.js?v=03348"></script>
-    <script src="js/quiz.js?v=03348"></script>
+    <script src="js/theme-switcher.js?v=03350"></script>
+    <script src="js/api.js?v=03350"></script>
+    <script src="js/app.js?v=03350"></script>    
+    <script src="js/market.js?v=03350"></script>
+    <script src="js/veksels.js?v=03350"></script>
+    <script src="js/quiz.js?v=03350"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
@@ -433,5 +443,13 @@ async function checkUserRooms() {
 
 checkUserRooms();
 </script>
+<script>
+document.addEventListener("focusin", function(e) {
+    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
+        setTimeout(() => e.target.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+    }
+});
+</script>
+
 </body>
 </html>
