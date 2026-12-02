@@ -177,6 +177,19 @@
                             <p style="margin-top:8px;color:var(--accent-green);text-align:center;font-weight:bold;cursor:pointer">Выбрать</p>
                         </article>
                     </div>
+                    <label style="display:block;margin-top:20px;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Герб и валюта вашей биржи</label>
+<div style="display:flex;gap:8px;margin-bottom:12px">
+    <select id="newRoomEmojiInput" style="width:96px;padding:12px;border-radius:12px;font-size:15px">
+        <option value="🏛">🏛 Биржа</option>
+        <option value="🏠">🏠 Семья</option>
+        <option value="🍻">🍻 Друзья</option>
+        <option value="🎲">🎲 Клуб</option>
+        <option value="💼">💼 Работа</option>
+        <option value="🚀">🚀 Игры</option>
+    </select>
+    <input type="text" id="newRoomCurrInput" maxlength="14" placeholder="Валюта (ПИВО)" style="flex:2;padding:12px;border-radius:12px;text-transform:uppercase;font-size:14px;box-sizing:border-box">
+    <input type="text" id="newRoomTickerInput" maxlength="4" placeholder="Тикер (PVO)" style="flex:1;padding:12px;border-radius:12px;text-transform:uppercase;text-align:center;font-size:14px;box-sizing:border-box">
+</div>
 
                     
                     <label style="display:block;margin-top:20px;margin-bottom:8px;color:var(--text-primary);font-weight:bold">Название вашей биржи</label>
@@ -402,6 +415,9 @@ async function createRoomAPI() {
     } catch (e) {}
 
     const roomTitle = document.getElementById('roomTitleInput')?.value.trim() || `Биржа ${nickname}`;
+    const roomEmoji = document.getElementById('newRoomEmojiInput')?.value || '🏛';
+    const currencyName = (document.getElementById('newRoomCurrInput')?.value.trim() || 'TRS').toUpperCase();
+    const currencyTicker = (document.getElementById('newRoomTickerInput')?.value.trim() || currencyName.slice(0, 4) || 'TRS').toUpperCase();
     const avatarTemplate = localStorage.getItem('selectedAvatar') || '🚀';
     const tgId = window.Telegram?.WebApp?.initDataUnsafe?.user?.id || 905521855;
 
@@ -412,10 +428,14 @@ async function createRoomAPI() {
             body: JSON.stringify({
                 nickname,
                 roomTitle,
+                roomEmoji,
+                currencyName,
+                currencyTicker,
                 avatarTemplate,
                 telegramUserId: tgId
             })
         });
+
 
         if (!response.ok) throw new Error(`Server error ${response.status}`);
         const data = await response.json();
