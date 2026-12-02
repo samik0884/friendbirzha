@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Биржа друзей</title>
-    <link rel="stylesheet" href="css/theme.css?v=03344">
+    <link rel="stylesheet" href="css/theme.css?v=03348">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
@@ -37,6 +37,59 @@
             <h2 style="margin:0;font-size:18px">Биржа друзей</h2>
             <button id="closeSidebar">✕</button>
         </header>
+        <!-- Мини-профиль игрока в левом меню -->
+        <div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02)">
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+                <div style="display:flex;align-items:center;gap:10px">
+                    <span id="sideProfileAvatar" style="font-size:28px">🚀</span>
+                    <div>
+                        <div id="sideProfileName" style="font-weight:bold;font-size:15px;color:var(--text-primary)">Игрок</div>
+                        <div id="sideProfileBio" style="font-size:11px;color:var(--text-muted)">Статус не задан</div>
+                    </div>
+                </div>
+                <button onclick="toggleSidebarProfileEdit()" style="background:rgba(240,185,11,0.15);border:1px solid var(--accent-gold);color:var(--accent-gold);border-radius:8px;padding:5px 8px;font-size:12px;cursor:pointer">✏️</button>
+            </div>
+
+            <!-- Сворачиваемая форма настройки профиля -->
+            <div id="sideProfileForm" style="display:none;margin-top:12px;padding-top:10px;border-top:1px dashed rgba(255,255,255,0.1)">
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Значок профиля:</div>
+                <select id="profAvatarSel" style="width:100%;padding:7px;border-radius:8px;margin-bottom:8px;font-size:13px">
+                    <option value="🚀">🚀 Ракета</option>
+                    <option value="🐺">🐺 Волк</option>
+                    <option value="🦊">🦊 Лиса</option>
+                    <option value="💎">💎 Алмаз</option>
+                    <option value="👑">👑 Корона</option>
+                    <option value="🔥">🔥 Огонь</option>
+                    <option value="⚡">⚡ Молния</option>
+                    <option value="🎯">🎯 Мишень</option>
+                </select>
+
+                <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Рамка карточки:</div>
+                <select id="profFrameSel" onchange="checkProFrameSelect(this)" style="width:100%;padding:7px;border-radius:8px;margin-bottom:8px;font-size:13px">
+                    <option value="default">⬜ Стандартная</option>
+                    <option value="blue">🟦 Неоново-синяя</option>
+                    <option value="purple">🟪 Фиолетовая</option>
+                    <option value="gold">👑 Золотая (🔒 PRO)</option>
+                    <option value="ruby">💎 Рубиновая (🔒 PRO)</option>
+                    <option value="emerald">❇️ Изумрудная (🔒 PRO)</option>
+                </select>
+
+                <input type="text" id="profBioInput" maxlength="35" placeholder="Статус (до 35 симв.)" style="width:100%;padding:7px;border-radius:8px;margin-bottom:8px;font-size:12px;box-sizing:border-box">
+                <button onclick="saveMyProfileAPI()" class="btn-primary" style="width:100%;padding:8px;font-size:13px">💾 Сохранить профиль</button>
+
+                <!-- Настройки самой биржи (только для создателя) -->
+                <div id="roomCreatorSettingsBox" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
+                    <div style="font-size:11px;color:var(--accent-gold);font-weight:bold;margin-bottom:6px">⚙️ Настройки этой биржи (15 мест):</div>
+                    <div style="display:flex;gap:6px;margin-bottom:6px">
+                        <input type="text" id="roomEmojiInput" maxlength="4" placeholder="🏛" style="width:48px;padding:7px;border-radius:8px;text-align:center">
+                        <input type="text" id="roomCurrInput" maxlength="6" placeholder="Валюта (TRS)" style="flex:1;padding:7px;border-radius:8px;text-transform:uppercase;box-sizing:border-box">
+                    </div>
+                    <input type="text" id="roomMottoInput" maxlength="60" placeholder="Девиз биржи..." style="width:100%;padding:7px;border-radius:8px;margin-bottom:6px;font-size:12px;box-sizing:border-box">
+                    <button onclick="saveRoomSettingsAPI()" style="width:100%;padding:7px;border-radius:8px;border:1px solid var(--accent-gold);background:transparent;color:var(--accent-gold);font-weight:bold;font-size:12px;cursor:pointer">✅ Сохранить настройки биржи</button>
+                </div>
+            </div>
+        </div>
+
         <nav id="tabNav" class="tab-nav">
             <div class="tab-item" data-tab="market"><span>🏠 Главная и чат</span></div>
             <div class="tab-item" data-tab="createAction"><span>📋 Долги, Дуэли & Сборы</span></div>
@@ -204,17 +257,18 @@
         </div>
     </article>
     <article id="boxBet" class="card" style="padding:16px;margin-bottom:14px">
-    <h3 style="margin:0 0 10px 0;font-size:17px;color:#A855F7">🎲 Запустить тотализатор (комиссия 10% 🔥)</h3>
-    <input type="text" id="betQuestionInput" placeholder="Вопрос: Опоздает ли Макс на сбор?" style="width:100%;padding:11px;border-radius:10px;margin-bottom:8px">
-    <div style="display:flex;gap:8px">
-        <select id="betMySideSelect" style="flex:1;padding:11px;border-radius:10px">
-            <option value="yes">Ставлю на: ✅ ДА</option>
-            <option value="no">Ставлю на: ❌ НЕТ</option>
-        </select>
-        <input type="number" id="betAmountInput" value="50" min="1" style="width:100px;padding:11px;border-radius:10px">
-        <button onclick="createBetAPI()" class="btn-primary" style="padding:11px 14px">🎲 Старт</button>
-    </div>
-</article>
+                <h3 style="margin:0 0 10px 0;font-size:17px;color:#A855F7">🎲 Запустить тотализатор (комиссия 10% 🔥)</h3>
+                <input type="text" id="betQuestionInput" placeholder="Вопрос: Опоздает ли Макс на сбор?" style="width:100%;padding:11px;border-radius:10px;margin-bottom:8px;box-sizing:border-box">
+                <div style="display:flex;gap:8px;margin-bottom:10px">
+                    <select id="betMySideSelect" style="flex:1;padding:11px;border-radius:10px">
+                        <option value="yes">Ставлю на: ✅ ДА</option>
+                        <option value="no">Ставлю на: ❌ НЕТ</option>
+                    </select>
+                    <input type="number" id="betAmountInput" value="50" min="1" placeholder="TRS" style="width:100px;padding:11px;border-radius:10px;box-sizing:border-box">
+                </div>
+                <button onclick="createBetAPI()" class="btn-primary" style="width:100%;padding:12px;font-size:15px">🎲 Старт</button>
+            </article>
+
 
 </section>
 
@@ -264,12 +318,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=03344"></script>
-    <script src="js/api.js?v=03344"></script>
-    <script src="js/app.js?v=03344"></script>    
-    <script src="js/market.js?v=03344"></script>
-    <script src="js/veksels.js?v=03344"></script>
-    <script src="js/quiz.js?v=03344"></script>
+    <script src="js/theme-switcher.js?v=03348"></script>
+    <script src="js/api.js?v=03348"></script>
+    <script src="js/app.js?v=03348"></script>    
+    <script src="js/market.js?v=03348"></script>
+    <script src="js/veksels.js?v=03348"></script>
+    <script src="js/quiz.js?v=03348"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
