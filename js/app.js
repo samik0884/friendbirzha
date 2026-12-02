@@ -33,34 +33,54 @@ function renderRoomList() {
     const container = document.getElementById('roomsListContainer');
     if (!container) return;
 
-    let html = '<span style="color:var(--text-muted);font-size:12px;font-weight:bold;padding:4px 8px">Ваши биржи:</span>';
-
+    let html = '';
     roomsList.forEach((room, idx) => {
-        const isActive = currentRoomId === room.id;
-        const badge = isActive ? '🟢 ' : '🏠 ';
+        const isActive = Number(currentRoomId) === Number(room.id);
         const roomLabel = room.name || room.title || `Биржа #${idx + 1}`;
-        html += `<div class="room-item" onclick="switchToRoom(${room.id}); document.getElementById('roomsModal').style.display='none';" style="cursor:pointer;padding:10px 8px;border-radius:8px;font-weight:${isActive ? 'bold' : 'normal'};color:${isActive ? 'var(--accent-gold)' : 'var(--text-primary)'}">
-            ${badge}${roomLabel}
+        const emoji = room.room_emoji || '🏛';
+        const motto = (room.room_motto || '').trim();
+        const curr = room.currency_name || 'TRS';
+        const membersCnt = room.members_count || 1;
+        const bal = room.balance !== undefined ? Number(room.balance).toFixed(0) : '1000';
+        const borderCss = isActive
+            ? 'border: 2px solid var(--accent-gold); background: rgba(240,185,11,0.1);'
+            : 'border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03);';
+        const activeBadge = isActive
+            ? '<span style="font-size:11px;color:var(--accent-green);font-weight:bold">● Активна</span>'
+            : '';
+
+        html += `
+        <div onclick="switchToRoom(${room.id}); document.getElementById('roomsModal').style.display='none';"
+             style="cursor:pointer;padding:12px;border-radius:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;${borderCss}">
+            <div style="display:flex;align-items:center;gap:10px;min-width:0;flex:1">
+                <span style="font-size:28px;flex-shrink:0">${emoji}</span>
+                <div style="min-width:0;flex:1">
+                    <div style="font-weight:bold;font-size:15px;color:var(--text-primary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${roomLabel} ${activeBadge}</div>
+                    ${motto ? `<div style="font-size:11px;color:var(--accent-gold);font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">«${motto}»</div>` : ''}
+                    <div style="font-size:11px;color:var(--text-muted);margin-top:2px">👥 Участников: ${membersCnt}</div>
+                </div>
+            </div>
+            <div style="text-align:right;flex-shrink:0">
+                <div style="font-weight:bold;color:var(--accent-gold);font-size:13px">${bal} ${curr}</div>
+                <div style="font-size:10px;color:var(--text-muted)">ваш баланс</div>
+            </div>
         </div>`;
     });
 
-    html += `<div onclick="openNewRoomOnboarding()" style="cursor:pointer;padding:10px 8px;margin-top:6px;border-top:1px solid rgba(255,255,255,0.08);color:var(--accent-green);font-weight:bold;font-size:14px">
-        ➕ Создать новую биржу
-    </div>
-    <div onclick="leaveOrDeleteCurrentRoom()" style="cursor:pointer;padding:10px 8px;color:var(--accent-red);font-weight:bold;font-size:13px">
-        🚪 Выйти / Удалить текущую биржу
+    html += `
+    <div style="display:flex;gap:8px;margin-top:4px">
+        <button onclick="openNewRoomOnboarding()" class="btn-primary" style="flex:1;padding:10px;font-size:13px">
+            ➕ Создать свою биржу
+        </button>
+        <button onclick="leaveOrDeleteCurrentRoom()" style="padding:10px 12px;border-radius:10px;border:1px solid var(--accent-red);background:transparent;color:var(--accent-red);font-weight:bold;font-size:12px;cursor:pointer">
+            🚪 Выйти
+        </button>
     </div>`;
 
     container.innerHTML = html;
-    const sideSel = document.getElementById("sidebarRoomSelect");
-    if (sideSel) {
-        sideSel.innerHTML = roomsList.map((room, idx) => {
-            const rLabel = room.name || room.title || `Биржа #${idx + 1}`;
-            return `<option value="${room.id}" ${currentRoomId === room.id ? "selected" : ""}>🏛 ${rLabel}</option>`;
-        }).join("");
-    }
-
 }
+
+
 async function leaveOrDeleteCurrentRoom(newCreatorId = '') {
     if (!currentRoomId) return;
     const room = roomsList.find(r => r.id === currentRoomId);
@@ -150,7 +170,17 @@ async function switchToRoom(roomId) {
 
     const room = roomsList.find(r => r.id === currentRoomId);
     const roomLabel = room?.name || room?.title || `Биржа #${currentRoomId}`;
-    document.getElementById('currentRoomTitle').textContent = `${roomLabel} ▾`;
+    const titleEl = document.getElementById('currentRoomTitle');
+    const emojiEl = document.getElementById('currentRoomEmoji');
+    const mottoEl = document.getElementById('currentRoomMotto');
+    if (titleEl) titleEl.textContent = roomLabel;
+    if (emojiEl) emojiEl.textContent = room?.room_emoji || '🏛';
+    if (mottoEl) {
+        const mTxt = (room?.room_motto || '').trim();
+        mottoEl.textContent = mTxt ? `«${mTxt}»` : '';
+        mottoEl.style.display = mTxt ? 'block' : 'none';
+    }
+
 
     renderRoomList();
     if (typeof loadMarketData === 'function') {

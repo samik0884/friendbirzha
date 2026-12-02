@@ -65,15 +65,18 @@ async function loadMarketData(roomId) {
 
         const mText = (meta.rmotto || '').trim();
         const rEmoji = meta.remoji || '🏛';
-        const mottoEl = document.getElementById('roomMottoBanner');
-        if (mottoEl) {
+        const topEmojiEl = document.getElementById('currentRoomEmoji');
+        const topMottoEl = document.getElementById('currentRoomMotto');
+        if (topEmojiEl) topEmojiEl.textContent = rEmoji;
+        if (topMottoEl) {
             if (mText) {
-                mottoEl.textContent = `${rEmoji} «${mText}»`;
-                mottoEl.style.display = 'block';
+                topMottoEl.textContent = `«${mText}»`;
+                topMottoEl.style.display = 'block';
             } else {
-                mottoEl.style.display = 'none';
+                topMottoEl.style.display = 'none';
             }
         }
+
         const sideMottoEl = document.getElementById('sidebarRoomMotto');
         if (sideMottoEl) {
             if (mText) {
@@ -259,6 +262,15 @@ async function saveMyProfileAPI() {
     await loadMarketData(activeRoomId);
 }
 
+function toggleRoomSettingsForm() {
+    const body = document.getElementById('roomSettingsFormBody');
+    const arrow = document.getElementById('roomSettingsArrow');
+    if (!body) return;
+    const isHidden = body.style.display === 'none' || !body.style.display;
+    body.style.display = isHidden ? 'block' : 'none';
+    if (arrow) arrow.textContent = isHidden ? '▴' : '▾';
+}
+
 async function saveRoomSettingsAPI() {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const currName = document.getElementById('roomCurrInput')?.value.trim() || 'TRS';
@@ -273,5 +285,9 @@ async function saveRoomSettingsAPI() {
     });
     if (res.detail) return alert(res.detail);
     alert(res.message);
+    if (typeof getMyRooms === 'function' && typeof renderRoomList === 'function') {
+        roomsList = await getMyRooms();
+        renderRoomList();
+    }
     await loadMarketData(activeRoomId);
 }
