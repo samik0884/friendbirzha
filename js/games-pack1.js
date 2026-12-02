@@ -304,3 +304,127 @@
         setTimeout(enhanceDuelCards, 450);
     };
 })();
+// === Режим «Свободная игра» (тренировка без ограничений во вкладке Одиночные) ===
+(function () {
+    window.startFreeSoloGame = function (gameType) {
+        var stage = document.getElementById('soloGameStage');
+        var btn = document.getElementById('soloStartBtn');
+        if (!stage) return;
+        if (btn) btn.style.display = 'none';
+        stage.innerHTML = '';
+
+        var origAlert = window.alert;
+        window.alert = function (msg) {
+            if (String(msg || '').indexOf('Бесплатные попытки') !== -1) {
+                origAlert('🏁 Тренировка завершена!');
+                return;
+            }
+            origAlert(msg);
+        };
+        setTimeout(function () { window.alert = origAlert; }, 120000);
+
+        if (gameType === 'snake') {
+            launchSnakeFree(stage);
+        } else if (gameType === 'g2048') {
+            launch2048Free(stage);
+        } else {
+            launchRunnerFree(stage);
+        }
+    };
+
+    function finishFree(score) {
+        alert('🕹 Тренировка окончена! Ваш счёт: ' + score);
+        if (typeof loadGamesOverview === 'function') loadGamesOverview();
+    }
+
+    function launchRunnerFree(stage) {
+        var cv = document.createElement('canvas');
+        cv.width = 320; cv.height = 150;
+        cv.style.cssText = 'width:100%;max-width:340px;background:#0B0E11;border:1px solid #0ECB81;border-radius:12px;touch-action:manipulation';
+        stage.appendChild(cv);
+        var ctx = cv.getContext('2d');
+        var y = 110, vy = 0, obsX = 320, score = 0, alive = true, speed = 4.2;
+        cv.onpointerdown = function () { if (y >= 108) vy = -10.5; };
+        function loop() {
+            if (!alive) return;
+            ctx.clearRect(0, 0, 320, 150);
+            ctx.fillStyle = '#333'; ctx.fillRect(0, 132, 320, 2);
+            vy += 0.55; y = Math.min(110, y + vy);
+            ctx.fillStyle = '#0ECB81'; ctx.fillRect(36, y, 22, 22);
+            obsX -= speed;
+            if (obsX < -16) { obsX = 320; score += 10; speed = Math.min(9.5, speed + 0.15); }
+            ctx.fillStyle = '#F6465D'; ctx.fillRect(obsX, 112, 16, 20);
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 13px sans-serif';
+            ctx.fillText('Тренировка • Счёт: ' + score, 10, 22);
+            if (obsX < 56 && obsX + 16 > 38 && y + 22 > 114) { alive = false; finishFree(score); return; }
+            requestAnimationFrame(loop);
+        }
+        requestAnimationFrame(loop);
+    }
+
+    function launchSnakeFree(stage) {
+        var cv = document.createElement('canvas');
+        cv.width = 240; cv.height = 240;
+        cv.style.cssText = 'background:#0B0E11;border:1px solid #0ECB81;border-radius:12px;display:block;margin:0 auto';
+        stage.appendChild(cv);
+        var pad = document.createElement('div');
+        pad.style.cssText = 'display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin-top:8px';
+        var dx = 1, dy = 0;
+        [['',0,0],['⬆️',0,-1],['',0,0],['⬅️',-1,0],['⬇️',0,1],['➡️',1,0]].forEach(function (it) {
+            var b = document.createElement('button');
+            b.textContent = it[0];
+            b.style.cssText = 'height:44px;border-radius:10px;border:none;background:' + (it[0] ? 'rgba(255,255,255,0.14)' : 'transparent') + ';color:#fff;font-size:18px';
+            if (it[0]) b.onclick = function () { if (dx !== -it[1] || dy !== -it[2]) { dx = it[1]; dy = it[2]; } };
+            pad.appendChild(b);
+        });
+        stage.appendChild(pad);
+        var ctx = cv.getContext('2d'), snake = [{x:6,y:8},{x:5,y:8}], food = {x:11,y:8}, score = 0;
+        var t = setInterval(function () {
+            var h = {x: snake[0].x + dx, y: snake[0].y + dy};
+            if (h.x < 0 || h.x >= 16 || h.y < 0 || h.y >= 16 || snake.some(function (s) { return s.x === h.x && s.y === h.y; })) {
+                clearInterval(t); finishFree(score); return;
+            }
+            snake.unshift(h);
+            if (h.x === food.x && h.y === food.y) { score += 15; food = {x: Math.floor(Math.random()*16), y: Math.floor(Math.random()*16)}; }
+            else snake.pop();
+            ctx.clearRect(0, 0, 240, 240);
+            ctx.fillStyle = '#F6465D'; ctx.fillRect(food.x*15, food.y*15, 14, 14);
+            ctx.fillStyle = '#0ECB81'; snake.forEach(function (s) { ctx.fillRect(s.x*15, s.y*15, 14, 14); });
+            ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('Тренировка: ' + score, 8, 16);
+        }, 170);
+    }
+
+    function launch2048Free(stage) {
+        var h3 = document.querySelector('#gamesSubBody h3');
+        if (h3) h3.textContent = '🔢 2048 (Тренировка)';
+        var titleBox = document.createElement('div');
+        titleBox.style.cssText = 'font-size:12px;color:#0ECB81;margin-bottom:6px';
+        titleBox.textContent = 'Свободный режим (без списания попыток)';
+        stage.appendChild(titleBox);
+        var btn = document.createElement('button');
+        btn.textContent = '🏁 Завершить тренировку';
+        btn.style.cssText = 'margin-top:8px;padding:9px 14px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold';
+        btn.onclick = function () { if (typeof loadGamesOverview === 'function') loadGamesOverview(); };
+        stage.appendChild(btn);
+    }
+
+    function injectFreePlayMenu() {
+        var sub = document.getElementById('gamesSubBody');
+        if (!sub || !document.getElementById('soloStartBtn') || document.getElementById('freePlayBox')) return;
+        var box = document.createElement('div');
+        box.id = 'freePlayBox';
+        box.style.cssText = 'margin-top:14px;padding:12px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1)';
+        box.innerHTML = [
+            '<div style="font-weight:bold;font-size:13px;color:#0ECB81;margin-bottom:8px">🕹 Свободная игра (бесплатно, без ограничений)</div>',
+            '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">',
+            '  <button onclick="startFreeSoloGame(\'runner\')" style="padding:10px 4px;border-radius:10px;border:none;background:rgba(255,255,255,0.1);color:#fff;font-weight:bold;font-size:12px;cursor:pointer">🏃 Раннер</button>',
+            '  <button onclick="startFreeSoloGame(\'snake\')" style="padding:10px 4px;border-radius:10px;border:none;background:rgba(255,255,255,0.1);color:#fff;font-weight:bold;font-size:12px;cursor:pointer">🐍 Змейка</button>',
+            '  <button onclick="startFreeSoloGame(\'g2048\')" style="padding:10px 4px;border-radius:10px;border:none;background:rgba(255,255,255,0.1);color:#fff;font-weight:bold;font-size:12px;cursor:pointer">🔢 2048</button>',
+            '</div>'
+        ].join('');
+        sub.appendChild(box);
+    }
+
+    setInterval(injectFreePlayMenu, 600);
+})();
+
