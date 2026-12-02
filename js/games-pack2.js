@@ -287,3 +287,73 @@
         box.appendChild(row);
     }, 650);
 })();
+// === Завершённые партии (24ч) + вирусный репост результата в чат ===
+(function () {
+    window.shareGameFlex = function (text) {
+        var url = window.location.origin;
+        var shareUrl = 'https://t.me' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+        if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
+            window.Telegram.WebApp.openTelegramLink(shareUrl);
+        } else {
+            window.open(shareUrl, '_blank');
+        }
+    };
+
+    function renderFinishedAndShare() {
+        var sub = document.getElementById('gamesSubBody');
+        var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+        if (!sub || !rid) return;
+
+        // Кнопка «Поделиться рекордом» во вкладке Одиночные
+        var soloBtn = document.getElementById('soloStartBtn');
+        if (soloBtn && !document.getElementById('shareSoloFlexBtn')) {
+            var sb = document.createElement('button');
+            sb.id = 'shareSoloFlexBtn';
+            sb.type = 'button';
+            sb.textContent = '📤 Похвастаться рекордом в чате';
+            sb.style.cssText = 'width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid rgba(240,185,11,0.45);background:rgba(240,185,11,0.1);color:#F0B90B;font-weight:bold;font-size:12px;cursor:pointer';
+            sb.onclick = function () {
+                var gName = document.querySelector('#gamesSubBody h3')?.textContent || 'Турнире дня';
+                shareGameFlex('🏆 Рублюсь в «' + gName + '» на Бирже друзей! Попробуй побить мой рекорд в нашей комнате!');
+            };
+            soloBtn.parentElement.appendChild(sb);
+        }
+
+        // Завершённые парные матчи во вкладке Парные
+        if (!document.getElementById('gmTypeSel') || document.getElementById('finishedMatchesBox')) return;
+        fetch(BASE_URL + '/games/overview?room_id=' + rid + '&telegramUserId=' + getTgUserId())
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var fin = d.finished || [];
+                if (!fin.length || document.getElementById('finishedMatchesBox')) return;
+                var box = document.createElement('div');
+                box.id = 'finishedMatchesBox';
+                box.style.marginTop = '14px';
+                var hdr = document.createElement('div');
+                hdr.textContent = '🏁 Завершённые партии за 24ч:';
+                hdr.style.cssText = 'font-weight:bold;font-size:13px;color:var(--text-muted);margin-bottom:6px';
+                box.appendChild(hdr);
+
+                var names = { rps: '✊ КНБ', gomoku: '⭕ 5 в ряд', battleship: '🛳️ Морской бой' };
+                fin.forEach(function (m) {
+                    var winName = String(m.winner_id) === String(m.p1_id) ? m.p1_name : m.p2_name;
+                    var row = document.createElement('div');
+                    row.style.cssText = 'padding:10px;border-radius:10px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);margin-bottom:6px;font-size:12px;display:flex;justify-content:space-between;align-items:center;gap:8px';
+                    row.innerHTML = '<div><b>' + (names[m.game_type] || '🎮 Игра') + ':</b> ' + m.p1_name + ' vs ' + m.p2_name + '<br><span style="color:#0ECB81">🏆 Победил: ' + winName + ' (+' + (m.stake * 1.9).toFixed(0) + ')</span></div>';
+                    var sh = document.createElement('button');
+                    sh.textContent = '📤';
+                    sh.title = 'Поделиться победой в чат';
+                    sh.style.cssText = 'padding:8px 10px;border-radius:8px;border:none;background:rgba(240,185,11,0.18);color:#F0B90B;cursor:pointer';
+                    sh.onclick = function () {
+                        shareGameFlex('🏆 ' + winName + ' победил в «' + (names[m.game_type] || 'дуэли') + '» на Бирже друзей! Кто готов сыграть следующий раунд?');
+                    };
+                    row.appendChild(sh);
+                    box.appendChild(row);
+                });
+                sub.appendChild(box);
+            })
+            .catch(function () {});
+    }
+
+    setInterval(renderFinishedAndShare, 700);
+})();
