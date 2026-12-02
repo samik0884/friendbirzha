@@ -41,7 +41,7 @@ function renderRoomList() {
         const motto = (room.room_motto || '').trim();
         const curr = room.currency_name || 'TRS';
         const membersCnt = room.members_count || 1;
-        const bal = room.balance !== undefined ? Number(room.balance).toFixed(0) : '1000';
+        const bal = room.balance !== undefined ? Number(room.balance).toFixed(2) : '1000';
         const borderCss = isActive
             ? 'border: 2px solid var(--accent-gold); background: rgba(240,185,11,0.1);'
             : 'border: 1px solid rgba(255,255,255,0.1); background: rgba(255,255,255,0.03);';
