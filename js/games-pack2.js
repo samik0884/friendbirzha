@@ -357,3 +357,154 @@
 
     setInterval(renderFinishedAndShare, 700);
 })();
+// === Единый диспетчер всех 7 одиночных игр (Свободная игра + Турнир дня) ===
+(function () {
+    function runSoloByKey(key, isFree, usePaid) {
+        var st = document.getElementById('soloGameStage');
+        var btn = document.getElementById('soloStartBtn');
+        if (!st) return;
+        if (btn) btn.style.display = 'none';
+        st.innerHTML = '';
+
+        if (key === 'mines' && window.launchMinesGame) return window.launchMinesGame(st, isFree, usePaid);
+        if (key === 'tetris' && window.launchTetrisGame) return window.launchTetrisGame(st, isFree, usePaid);
+        if (key === 'arkanoid' && window.launchArkanoidGame) return window.launchArkanoidGame(st, isFree, usePaid);
+        if (key === 'sudoku' && window.launchSudokuGame) return window.launchSudokuGame(st, isFree, usePaid);
+
+        if (key === 'snake') {
+            var cv = document.createElement('canvas');
+            cv.width = 240; cv.height = 240;
+            cv.style.cssText = 'background:#0B0E11;border:1px solid #0ECB81;border-radius:12px;display:block;margin:0 auto';
+            st.appendChild(cv);
+            var pad = document.createElement('div');
+            pad.style.cssText = 'display:grid;grid-template-columns:repeat(3,56px);gap:6px;justify-content:center;margin-top:8px';
+            var dx = 1, dy = 0;
+            [['',0,0],['⬆️',0,-1],['',0,0],['⬅️',-1,0],['⬇️',0,1],['➡️',1,0]].forEach(function (it) {
+                var b = document.createElement('button');
+                b.textContent = it[0];
+                b.style.cssText = 'height:44px;border-radius:10px;border:none;background:' + (it[0] ? 'rgba(255,255,255,0.14)' : 'transparent') + ';color:#fff;font-size:18px';
+                if (it[0]) b.onclick = function () { if (dx !== -it[1] || dy !== -it[2]) { dx = it[1]; dy = it[2]; } };
+                pad.appendChild(b);
+            });
+            st.appendChild(pad);
+            var ctx = cv.getContext('2d'), snake = [{x:6,y:8},{x:5,y:8}], food = {x:11,y:8}, score = 0;
+            var t = setInterval(function () {
+                var h = {x: snake[0].x + dx, y: snake[0].y + dy};
+                if (h.x < 0 || h.x >= 16 || h.y < 0 || h.y >= 16 || snake.some(function (s) { return s.x === h.x && s.y === h.y; })) {
+                    clearInterval(t);
+                    alert('🏁 Змейка окончена! Счёт: ' + score);
+                    if (typeof loadGamesOverview === 'function') loadGamesOverview();
+                    return;
+                }
+                snake.unshift(h);
+                if (h.x === food.x && h.y === food.y) { score += 15; food = {x: Math.floor(Math.random()*16), y: Math.floor(Math.random()*16)}; }
+                else snake.pop();
+                ctx.clearRect(0, 0, 240, 240);
+                ctx.fillStyle = '#F6465D'; ctx.fillRect(food.x*15, food.y*15, 14, 14);
+                ctx.fillStyle = '#0ECB81'; snake.forEach(function (s) { ctx.fillRect(s.x*15, s.y*15, 14, 14); });
+                ctx.fillStyle = '#fff'; ctx.font = 'bold 12px sans-serif'; ctx.fillText('Счёт: ' + score, 8, 16);
+            }, 170);
+            return;
+        }
+
+        if (key === 'g2048') {
+            var g = [[0,0,0,0],[0,0,0,0],[0,0,0,0],[0,0,0,0]], sc = 0;
+            function addT() {
+                var em = [];
+                for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) if (!g[r][c]) em.push([r,c]);
+                if (em.length) { var p = em[Math.floor(Math.random()*em.length)]; g[p[0]][p[1]] = Math.random() < 0.9 ? 2 : 4; }
+            }
+            addT(); addT();
+            var box = document.createElement('div');
+            box.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:6px;max-width:250px;margin:0 auto;background:#1E2329;padding:8px;border-radius:12px';
+            st.appendChild(box);
+            function draw2048() {
+                box.innerHTML = '';
+                for (var r = 0; r < 4; r++) for (var c = 0; c < 4; c++) {
+                    var d = document.createElement('div'), v = g[r][c];
+                    d.textContent = v || '';
+                    d.style.cssText = 'aspect-ratio:1;display:flex;align-items:center;justify-content:center;border-radius:8px;font-weight:bold;font-size:16px;background:' + (v ? '#F0B90B' : 'rgba(255,255,255,0.06)') + ';color:#0B0E11';
+                    box.appendChild(d);
+                }
+            }
+            draw2048();
+            function slide(row) {
+                var arr = row.filter(Boolean);
+                for (var i = 0; i < arr.length - 1; i++) if (arr[i] === arr[i+1]) { arr[i] *= 2; sc += arr[i]; arr.splice(i+1, 1); }
+                while (arr.length < 4) arr.push(0);
+                return arr;
+            }
+            function mv(dir) {
+                var prev = JSON.stringify(g);
+                for (var i = 0; i < 4; i++) {
+                    var line = [0,1,2,3].map(function (k) { return dir === 'L' ? g[i][k] : dir === 'R' ? g[i][3-k] : dir === 'U' ? g[k][i] : g[3-k][i]; });
+                    var res = slide(line);
+                    for (var k = 0; k < 4; k++) {
+                        if (dir === 'L') g[i][k] = res[k]; else if (dir === 'R') g[i][3-k] = res[k];
+                        else if (dir === 'U') g[k][i] = res[k]; else g[3-k][i] = res[k];
+                    }
+                }
+                if (JSON.stringify(g) !== prev) { addT(); draw2048(); }
+            }
+            var ctrl = document.createElement('div');
+            ctrl.style.cssText = 'display:flex;gap:6px;justify-content:center;margin-top:8px';
+            [['⬅️','L'],['⬆️','U'],['⬇️','D'],['➡️','R']].forEach(function (x) {
+                var b = document.createElement('button');
+                b.textContent = x[0];
+                b.style.cssText = 'padding:10px 14px;border-radius:8px;border:none;background:rgba(255,255,255,0.14);color:#fff;font-size:16px';
+                b.onclick = function () { mv(x[1]); };
+                ctrl.appendChild(b);
+            });
+            var fin = document.createElement('button');
+            fin.textContent = '🏁 Готово';
+            fin.style.cssText = 'padding:10px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;font-size:12px';
+            fin.onclick = function () { alert('🏁 2048 окончена! Счёт: ' + sc); if (typeof loadGamesOverview === 'function') loadGamesOverview(); };
+            ctrl.appendChild(fin);
+            st.appendChild(ctrl);
+            return;
+        }
+
+        // Иначе запускаем Раннер
+        var cv2 = document.createElement('canvas');
+        cv2.width = 320; cv2.height = 150;
+        cv2.style.cssText = 'width:100%;max-width:340px;background:#0B0E11;border:1px solid #0ECB81;border-radius:12px;touch-action:manipulation';
+        st.appendChild(cv2);
+        var ctx2 = cv2.getContext('2d'), y = 110, vy = 0, obsX = 320, score2 = 0, alive = true, speed = 4.2;
+        cv2.onpointerdown = function () { if (y >= 108) vy = -10.5; };
+        function loop2() {
+            if (!alive) return;
+            ctx2.clearRect(0, 0, 320, 150);
+            ctx2.fillStyle = '#333'; ctx2.fillRect(0, 132, 320, 2);
+            vy += 0.55; y = Math.min(110, y + vy);
+            ctx2.fillStyle = '#0ECB81'; ctx2.fillRect(36, y, 22, 22);
+            obsX -= speed;
+            if (obsX < -16) { obsX = 320; score2 += 10; speed = Math.min(9.5, speed + 0.15); }
+            ctx2.fillStyle = '#F6465D'; ctx2.fillRect(obsX, 112, 16, 20);
+            ctx2.fillStyle = '#fff'; ctx2.font = 'bold 13px sans-serif'; ctx2.fillText('Счёт: ' + score2, 10, 22);
+            if (obsX < 56 && obsX + 16 > 38 && y + 22 > 114) {
+                alive = false;
+                alert('🏁 Игра окончена! Счёт: ' + score2);
+                if (typeof loadGamesOverview === 'function') loadGamesOverview();
+                return;
+            }
+            requestAnimationFrame(loop2);
+        }
+        requestAnimationFrame(loop2);
+    }
+
+    window.startFreeSoloGame = function (gameKey) {
+        runSoloByKey(gameKey, true, false);
+    };
+
+    window.startSoloRunner = function (usePaid) {
+        var t = document.querySelector('#gamesSubBody h3')?.textContent || '';
+        var key = 'runner';
+        if (t.indexOf('Змейка') !== -1) key = 'snake';
+        else if (t.indexOf('2048') !== -1) key = 'g2048';
+        else if (t.indexOf('Сапёр') !== -1) key = 'mines';
+        else if (t.indexOf('Тетрис') !== -1) key = 'tetris';
+        else if (t.indexOf('Арканоид') !== -1) key = 'arkanoid';
+        else if (t.indexOf('Судоку') !== -1) key = 'sudoku';
+        runSoloByKey(key, false, usePaid);
+    };
+})();
