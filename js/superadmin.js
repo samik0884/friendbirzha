@@ -249,3 +249,102 @@
 
     document.addEventListener('DOMContentLoaded', checkAndInjectAdminUI);
 })();
+// === Вкладка «Банк и AdsGram» в Супер-админке ===
+(function () {
+    var origOpen = window.openSuperAdminModal;
+    window.openSuperAdminModal = function () {
+        if (origOpen) origOpen();
+        var tabsRow = document.getElementById('saTab_broadcast')?.parentElement;
+        if (tabsRow && !document.getElementById('saTab_bank')) {
+            tabsRow.style.gridTemplateColumns = 'repeat(5, 1fr)';
+            var b = document.createElement('button');
+            b.id = 'saTab_bank';
+            b.type = 'button';
+            b.textContent = '🏦 Банк';
+            b.style.cssText = 'padding:8px 2px;border-radius:8px;border:none;font-weight:bold;font-size:11px;cursor:pointer;background:rgba(255,255,255,0.08);color:var(--text-primary,#fff)';
+            b.onclick = function () { openAdminBankTab(); };
+            tabsRow.appendChild(b);
+        }
+    };
+
+    var origSwitch = window.switchSuperAdminTab;
+    window.switchSuperAdminTab = function (tab) {
+        var bBtn = document.getElementById('saTab_bank');
+        if (bBtn) {
+            bBtn.style.background = 'rgba(255,255,255,0.08)';
+            bBtn.style.color = 'var(--text-primary,#fff)';
+        }
+        if (origSwitch) origSwitch(tab);
+    };
+
+    window.openAdminBankTab = function () {
+        ['stats', 'rooms', 'wallet', 'broadcast'].forEach(function (t) {
+            var el = document.getElementById('saTab_' + t);
+            if (el) { el.style.background = 'rgba(255,255,255,0.08)'; el.style.color = 'var(--text-primary,#fff)'; }
+        });
+        var bBtn = document.getElementById('saTab_bank');
+        if (bBtn) { bBtn.style.background = '#F0B90B'; bBtn.style.color = '#0B0E11'; }
+
+        var body = document.getElementById('superAdminBody');
+        if (!body) return;
+        body.textContent = 'Загрузка настроек Банка...';
+
+        var initData = (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.initData) || '';
+        fetch(BASE_URL + '/admin/bank/config', {
+            headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData }
+        })
+        .then(function (r) { return r.json(); })
+        .then(function (res) {
+            var c = res.config || {};
+            var fields = [
+                ['adsgram_block_id', 'AdsGram Block ID (число из кабинета)'],
+                ['ad_pack_reward', 'Награда за 3 рекламы (коинов)'],
+                ['ads_per_pack', 'Кол-во роликов в серии (3)'],
+                ['ad_cooldown_sec', 'Антифрод-пауза между роликами (сек)'],
+                ['ad_daily_cap', 'Макс. роликов в сутки на игрока'],
+                ['stars_p1_coins', 'Пакет 1: коинов'],
+                ['stars_p1_price', 'Пакет 1: цена в Stars'],
+                ['stars_p2_coins', 'Пакет 2: коинов'],
+                ['stars_p2_price', 'Пакет 2: цена в Stars'],
+                ['stars_p3_coins', 'Пакет 3: коинов'],
+                ['stars_p3_price', 'Пакет 3: цена в Stars'],
+                ['loan_max', 'Макс. сумма кредита'],
+                ['loan_interest_pct', 'Процент по кредиту (%)'],
+                ['loan_days', 'Срок кредита (дней)']
+            ];
+            body.innerHTML = '';
+            fields.forEach(function (f) {
+                var row = document.createElement('div');
+                row.style.marginBottom = '7px';
+                var lbl = document.createElement('div');
+                lbl.textContent = f[1];
+                lbl.style.cssText = 'font-size:11px;color:var(--text-muted);margin-bottom:2px';
+                var inp = document.createElement('input');
+                inp.id = 'sabank_' + f[0];
+                inp.value = c[f[0]] !== undefined ? c[f[0]] : '';
+                inp.style.cssText = 'width:100%;box-sizing:border-box;padding:8px;border-radius:8px;border:1px solid rgba(255,255,255,0.15);background:var(--bg-secondary);color:var(--text-primary);font-size:13px';
+                row.appendChild(lbl);
+                row.appendChild(inp);
+                body.appendChild(row);
+            });
+            var saveBtn = document.createElement('button');
+            saveBtn.textContent = '💾 Сохранить настройки Банка';
+            saveBtn.style.cssText = 'width:100%;margin-top:8px;padding:12px;border-radius:10px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer';
+            saveBtn.onclick = function () {
+                var newCfg = {};
+                fields.forEach(function (f) {
+                    newCfg[f[0]] = document.getElementById('sabank_' + f[0]).value.trim();
+                });
+                fetch(BASE_URL + '/admin/bank/config', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json', 'X-Telegram-Init-Data': initData },
+                    body: JSON.stringify({ config: newCfg })
+                }).then(function () {
+                    var t = document.getElementById('saToast');
+                    if (t) { t.textContent = '✅ Настройки Банка и AdsGram сохранены!'; t.style.display = 'block'; }
+                });
+            };
+            body.appendChild(saveBtn);
+        });
+    };
+})();
