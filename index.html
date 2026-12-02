@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Биржа друзей</title>
-    <link rel="stylesheet" href="css/theme.css?v=03350">
+    <link rel="stylesheet" href="css/theme.css?v=03351">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
@@ -84,16 +84,19 @@
                 <input type="text" id="profBioInput" maxlength="35" placeholder="Статус (до 35 симв.)" style="width:100%;padding:7px;border-radius:8px;margin-bottom:8px;font-size:12px;box-sizing:border-box">
                 <button onclick="saveMyProfileAPI()" class="btn-primary" style="width:100%;padding:8px;font-size:13px">💾 Сохранить профиль</button>
 
-                <!-- Настройки самой биржи (только для создателя) -->
+                                <!-- Настройки самой биржи (только для создателя) -->
                 <div id="roomCreatorSettingsBox" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
                     <div style="font-size:11px;color:var(--accent-gold);font-weight:bold;margin-bottom:6px">⚙️ Настройки этой биржи (15 мест):</div>
                     <div style="display:flex;gap:6px;margin-bottom:6px">
-                        <input type="text" id="roomEmojiInput" maxlength="4" placeholder="🏛" style="width:48px;padding:7px;border-radius:8px;text-align:center">
-                        <input type="text" id="roomCurrInput" maxlength="6" placeholder="Валюта (TRS)" style="flex:1;padding:7px;border-radius:8px;text-transform:uppercase;box-sizing:border-box">
+                        <input type="text" id="roomEmojiInput" maxlength="4" placeholder="🏛" style="width:44px;padding:7px;border-radius:8px;text-align:center">
+                        <input type="text" id="roomCurrInput" maxlength="14" placeholder="Валюта (ШАУРМА)" style="flex:2;padding:7px;border-radius:8px;text-transform:uppercase;box-sizing:border-box;font-size:12px">
+                        <input type="text" id="roomTickerInput" maxlength="4" placeholder="Тикер (SHR)" style="flex:1;padding:7px;border-radius:8px;text-transform:uppercase;text-align:center;box-sizing:border-box;font-size:12px">
                     </div>
                     <input type="text" id="roomMottoInput" maxlength="60" placeholder="Девиз биржи..." style="width:100%;padding:7px;border-radius:8px;margin-bottom:6px;font-size:12px;box-sizing:border-box">
                     <button onclick="saveRoomSettingsAPI()" style="width:100%;padding:7px;border-radius:8px;border:1px solid var(--accent-gold);background:transparent;color:var(--accent-gold);font-weight:bold;font-size:12px;cursor:pointer">✅ Сохранить настройки биржи</button>
                 </div>
+
+
             </div>
         </div>
 
@@ -328,12 +331,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=03350"></script>
-    <script src="js/api.js?v=03350"></script>
-    <script src="js/app.js?v=03350"></script>    
-    <script src="js/market.js?v=03350"></script>
-    <script src="js/veksels.js?v=03350"></script>
-    <script src="js/quiz.js?v=03350"></script>
+    <script src="js/theme-switcher.js?v=03351"></script>
+    <script src="js/api.js?v=03351"></script>
+    <script src="js/app.js?v=03351"></script>    
+    <script src="js/market.js?v=03351"></script>
+    <script src="js/veksels.js?v=03351"></script>
+    <script src="js/quiz.js?v=03351"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
@@ -445,8 +448,25 @@ checkUserRooms();
 </script>
 <script>
 document.addEventListener("focusin", function(e) {
-    if (e.target && (e.target.tagName === "INPUT" || e.target.tagName === "TEXTAREA")) {
-        setTimeout(() => e.target.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
+    const el = e.target;
+    if (!el || (el.tagName !== "INPUT" && el.tagName !== "TEXTAREA")) return;
+    const sb = document.getElementById("sidebar");
+    if (sb && sb.contains(el)) {
+        sb.style.paddingBottom = "340px";
+        setTimeout(() => {
+            const topPos = el.getBoundingClientRect().top - sb.getBoundingClientRect().top + sb.scrollTop - 110;
+            sb.scrollTo({ top: Math.max(0, topPos), behavior: "smooth" });
+        }, 250);
+    } else {
+        setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 250);
+    }
+});
+document.addEventListener("focusout", function(e) {
+    const sb = document.getElementById("sidebar");
+    if (sb && e.target && sb.contains(e.target)) {
+        setTimeout(() => {
+            if (!sb.contains(document.activeElement)) sb.style.paddingBottom = "40px";
+        }, 200);
     }
 });
 </script>
