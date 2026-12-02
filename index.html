@@ -4,45 +4,70 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Биржа друзей</title>
-    <link rel="stylesheet" href="css/theme.css?v=03351">
+    <link rel="stylesheet" href="css/theme.css?v=03352">
     <script src="https://telegram.org/js/telegram-web-app.js"></script>
     
 
 </head>
 <body>
-<header class="app-header">
+<header class="app-header" style="gap:8px">
     <button id="openSidebar" class="menu-btn">☰</button>
-    <span id="currentRoomTitle" onclick="toggleRoomsModal()" style="flex:1;text-align:center;color:var(--accent-gold);font-weight:bold;font-size:17px;cursor:pointer">Биржа друзей ▾</span>
-    <div style="display:flex;gap:8px;align-items:center">
-        <button id="inviteShareBtn" title="📤 Позвать друзей" onclick="shareInviteLink(currentRoomId)" style="background:none;border:none;color:var(--accent-green);font-size:20px;cursor:pointer;padding:6px">📤</button>
-        <span id="userBalance" style="color:var(--text-primary);font-weight:bold;font-size:14px">1000 TRS</span>
-        <button id="themeToggle" class="theme-toggle">🌙</button>
+    <div id="currentRoomBadge" onclick="toggleRoomsModal()" style="flex:1;min-width:0;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 10px;border-radius:12px;background:rgba(240,185,11,0.08);border:1px solid rgba(240,185,11,0.35);cursor:pointer">
+        <span id="currentRoomEmoji" style="font-size:20px;line-height:1;flex-shrink:0">🏛</span>
+        <div style="flex:1;min-width:0;text-align:left">
+            <div id="currentRoomTitle" style="color:var(--accent-gold);font-weight:bold;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">Биржа друзей</div>
+            <div id="currentRoomMotto" style="display:none;color:var(--text-muted);font-size:11px;font-style:italic;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"></div>
+        </div>
+        <span style="color:var(--accent-gold);font-size:13px;flex-shrink:0">▾</span>
     </div>
+    <span id="userBalance" style="color:var(--text-primary);font-weight:bold;font-size:13px;white-space:nowrap;flex-shrink:0">1000 TRS</span>
 </header>
 
-<!-- Всплывающий выбор биржи по клику на название в шапке -->
-<div id="roomsModal" style="display:none;position:fixed;top:60px;left:50%;transform:translateX(-50%);width:92%;max-width:420px;background:var(--bg-secondary);border:1px solid var(--accent-gold);border-radius:16px;padding:16px;z-index:1005;box-shadow:0 10px 30px rgba(0,0,0,0.6)">
-    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
-        <b style="color:var(--accent-gold)">🏛 Ваши биржи</b>
+<!-- Модальное окно управления биржами и настроек текущей биржи -->
+<div id="roomsModal" style="display:none;position:fixed;top:62px;left:50%;transform:translateX(-50%);width:94%;max-width:440px;max-height:82vh;overflow-y:auto;background:var(--bg-secondary);border:1px solid var(--accent-gold);border-radius:18px;padding:16px;z-index:1005;box-shadow:0 12px 35px rgba(0,0,0,0.75)">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <b style="color:var(--accent-gold);font-size:16px">🏛 Ваши биржи</b>
         <button onclick="toggleRoomsModal()" style="background:none;border:none;color:var(--text-primary);font-size:18px;cursor:pointer">✕</button>
     </div>
-    <div id="roomsListContainer" style="display:flex;flex-direction:column;gap:6px;max-height:220px;overflow-y:auto"></div>
+
+    <!-- Список бирж карточками-плашками -->
+    <div id="roomsListContainer" style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px"></div>
+
+    <!-- Настройки текущей биржи (только для создателя) -->
+    <div id="roomCreatorSettingsBox" style="display:none;margin-top:10px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.12)">
+        <button type="button" onclick="toggleRoomSettingsForm()" style="width:100%;padding:9px 12px;border-radius:10px;border:1px solid rgba(240,185,11,0.4);background:rgba(240,185,11,0.08);color:var(--accent-gold);font-weight:bold;font-size:13px;cursor:pointer;display:flex;justify-content:space-between;align-items:center">
+            <span>⚙️ Настройки текущей биржи</span>
+            <span id="roomSettingsArrow">▾</span>
+        </button>
+        <div id="roomSettingsFormBody" style="display:none;margin-top:10px">
+            <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Иконка / герб комнаты:</div>
+            <div style="display:flex;gap:6px;margin-bottom:8px">
+                <select id="roomEmojiInput" style="width:92px;padding:8px;border-radius:8px;font-size:14px">
+                    <option value="🏛">🏛 Биржа</option>
+                    <option value="🍻">🍻 Бар</option>
+                    <option value="🎲">🎲 Клуб</option>
+                    <option value="💼">💼 Офис</option>
+                    <option value="🚀">🚀 Стартап</option>
+                </select>
+                <input type="text" id="roomCurrInput" maxlength="14" placeholder="Валюта (ШАУРМА)" style="flex:2;padding:8px;border-radius:8px;text-transform:uppercase;box-sizing:border-box;font-size:12px">
+                <input type="text" id="roomTickerInput" maxlength="4" placeholder="Тикер (SHR)" style="flex:1;padding:8px;border-radius:8px;text-transform:uppercase;text-align:center;box-sizing:border-box;font-size:12px">
+            </div>
+            <input type="text" id="roomMottoInput" maxlength="60" placeholder="Девиз биржи (до 60 симв.)..." style="width:100%;padding:8px;border-radius:8px;margin-bottom:8px;font-size:12px;box-sizing:border-box">
+            <button onclick="saveRoomSettingsAPI()" class="btn-primary" style="width:100%;padding:9px;font-size:13px">✅ Сохранить настройки биржи</button>
+        </div>
+    </div>
 </div>
+
 
 <main id="appContent" class="app-content">
     <div id="overlay" class="overlay"></div>
 
-    <aside id="sidebar" class="sidebar closed">
-        <header class="sidebar-header">
-            <h2 style="margin:0;font-size:18px">Биржа друзей</h2>
+        <aside id="sidebar" class="sidebar closed">
+        <header class="sidebar-header" style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <h2 style="margin:0;font-size:18px;flex:1">Биржа друзей</h2>
+            <button id="themeToggle" class="theme-toggle" title="Сменить тему" style="padding:4px 8px;font-size:16px">🌙</button>
             <button id="closeSidebar">✕</button>
         </header>
-                <!-- Текущая биржа и её девиз в левой шторке -->
-        <div style="padding:12px 16px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(240,185,11,0.06)">
-            <div style="font-size:11px;color:var(--text-muted);margin-bottom:4px">Текущая биржа:</div>
-            <select id="sidebarRoomSelect" onchange="switchToRoom(this.value)" style="width:100%;padding:8px 10px;border-radius:10px;background:var(--bg-secondary);border:1px solid rgba(240,185,11,0.35);color:var(--accent-gold);font-weight:bold;font-size:14px;cursor:pointer"></select>
-            <div id="sidebarRoomMotto" style="display:none;margin-top:6px;font-size:12px;color:var(--text-primary);font-style:italic;line-height:1.35"></div>
-        </div>
 
         <!-- Мини-профиль игрока в левом меню -->
         <div style="padding:14px 16px;border-bottom:1px solid rgba(255,255,255,0.08);background:rgba(255,255,255,0.02)">
@@ -83,31 +108,22 @@
 
                 <input type="text" id="profBioInput" maxlength="35" placeholder="Статус (до 35 симв.)" style="width:100%;padding:7px;border-radius:8px;margin-bottom:8px;font-size:12px;box-sizing:border-box">
                 <button onclick="saveMyProfileAPI()" class="btn-primary" style="width:100%;padding:8px;font-size:13px">💾 Сохранить профиль</button>
-
-                                <!-- Настройки самой биржи (только для создателя) -->
-                <div id="roomCreatorSettingsBox" style="display:none;margin-top:12px;padding-top:10px;border-top:1px solid rgba(255,255,255,0.12)">
-                    <div style="font-size:11px;color:var(--accent-gold);font-weight:bold;margin-bottom:6px">⚙️ Настройки этой биржи (15 мест):</div>
-                    <div style="display:flex;gap:6px;margin-bottom:6px">
-                        <input type="text" id="roomEmojiInput" maxlength="4" placeholder="🏛" style="width:44px;padding:7px;border-radius:8px;text-align:center">
-                        <input type="text" id="roomCurrInput" maxlength="14" placeholder="Валюта (ШАУРМА)" style="flex:2;padding:7px;border-radius:8px;text-transform:uppercase;box-sizing:border-box;font-size:12px">
-                        <input type="text" id="roomTickerInput" maxlength="4" placeholder="Тикер (SHR)" style="flex:1;padding:7px;border-radius:8px;text-transform:uppercase;text-align:center;box-sizing:border-box;font-size:12px">
-                    </div>
-                    <input type="text" id="roomMottoInput" maxlength="60" placeholder="Девиз биржи..." style="width:100%;padding:7px;border-radius:8px;margin-bottom:6px;font-size:12px;box-sizing:border-box">
-                    <button onclick="saveRoomSettingsAPI()" style="width:100%;padding:7px;border-radius:8px;border:1px solid var(--accent-gold);background:transparent;color:var(--accent-gold);font-weight:bold;font-size:12px;cursor:pointer">✅ Сохранить настройки биржи</button>
-                </div>
-
-
             </div>
+
+            <!-- Понятная кнопка приглашения друзей -->
+            <button onclick="closeSidebar(); shareInviteLink(currentRoomId);" style="width:100%;margin-top:12px;padding:10px 12px;border-radius:12px;border:1px solid rgba(14,203,129,0.45);background:rgba(14,203,129,0.12);color:var(--accent-green);font-weight:bold;font-size:13px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px">
+                <span style="font-size:16px">📤</span>
+                <span>Пригласить друга в биржу</span>
+            </button>
         </div>
 
-        <nav id="tabNav" class="tab-nav" style="padding-bottom:50vh">
-
+        <nav id="tabNav" class="tab-nav" style="padding-bottom:40px">
             <div class="tab-item" data-tab="market"><span>🏠 Главная и чат</span></div>
             <div class="tab-item" data-tab="createAction"><span>📋 Долги, Дуэли & Сборы</span></div>
             <div class="tab-item" data-tab="quiz"><span>🧠 Турнир дня</span></div>
-</nav>
-
+        </nav>
     </aside>
+
 
         <!-- Основная секция с экранами -->
     <div class="app-sections">
@@ -176,7 +192,7 @@
 
                 <!-- Главная (Market + Лента) -->
         <section id="marketTab" class="tab-content">
-            <div id="roomMottoBanner" style="display:none;text-align:center;padding:8px 12px;margin-bottom:10px;border-radius:12px;background:rgba(240,185,11,0.1);border:1px solid rgba(240,185,11,0.25);color:var(--accent-gold);font-size:13px;font-style:italic"></div>
+            
 
             <div id="pulseBar" class="pulse-bar">
                 <span id="pulseValue">Загрузка пульса...</span>
@@ -331,12 +347,12 @@
 
     </div>
 
-    <script src="js/theme-switcher.js?v=03351"></script>
-    <script src="js/api.js?v=03351"></script>
-    <script src="js/app.js?v=03351"></script>    
-    <script src="js/market.js?v=03351"></script>
-    <script src="js/veksels.js?v=03351"></script>
-    <script src="js/quiz.js?v=03351"></script>
+    <script src="js/theme-switcher.js?v=03352"></script>
+    <script src="js/api.js?v=03352"></script>
+    <script src="js/app.js?v=03352"></script>    
+    <script src="js/market.js?v=03352"></script>
+    <script src="js/veksels.js?v=03352"></script>
+    <script src="js/quiz.js?v=03352"></script>
 
     <!-- Скрипт для onboarding -->
     <!-- Логика онбординга -->
