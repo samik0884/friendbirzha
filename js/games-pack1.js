@@ -81,13 +81,21 @@
                 info.textContent = 'Банк: ' + (m.stake * 2) + ' ' + tk + ' • ' + (m.status === 'pending' ? 'Ожидает принятия' : (myTurn ? '🟢 ВАШ ХОД' : '⏳ Ход соперника'));
                 card.appendChild(info);
 
-                if (m.status === 'pending' && isP2) {
-                    var b1 = document.createElement('button');
-                    b1.textContent = '⚔️ Принять вызов (-' + m.stake + ' ' + tk + ')';
-                    b1.style.cssText = 'width:100%;padding:9px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer';
-                    b1.onclick = function () { actGameMatch(m.id, 'accept'); };
-                    card.appendChild(b1);
+                if (m.status === 'pending' && (isP1 || isP2)) {
+                    if (isP2) {
+                        var b1 = document.createElement('button');
+                        b1.textContent = '⚔️ Принять вызов (-' + m.stake + ' ' + tk + ')';
+                        b1.style.cssText = 'width:100%;padding:9px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer;margin-bottom:6px';
+                        b1.onclick = function () { actGameMatch(m.id, 'accept'); };
+                        card.appendChild(b1);
+                    }
+                    var bCancel = document.createElement('button');
+                    bCancel.textContent = isP1 ? '❌ Отменить вызов (вернуть ставку)' : '❌ Отказаться от вызова';
+                    bCancel.style.cssText = 'width:100%;padding:8px;border-radius:8px;border:1px solid rgba(246,70,93,0.5);background:rgba(246,70,93,0.14);color:#F6465D;font-weight:bold;font-size:12px;cursor:pointer';
+                    bCancel.onclick = function () { actGameMatch(m.id, isP1 ? 'cancel' : 'decline'); };
+                    card.appendChild(bCancel);
                 } else if (m.status === 'active' && (isP1 || isP2)) {
+
                     if (m.game_type === 'gomoku') renderGomokuGrid(card, m, st, myTurn);
                     if (m.game_type === 'battleship') renderBattleshipGrid(card, m, st, isP1, myTurn);
                 }
