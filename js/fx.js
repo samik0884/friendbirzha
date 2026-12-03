@@ -265,3 +265,120 @@
     document.addEventListener('pointerup', resetCard, { passive: true });
     document.addEventListener('pointercancel', resetCard, { passive: true });
 })();
+// === Визуальный пакет v2: 3D-монетка у баланса, Shimmer-блик, всплывающие % курса и фоновые частицы ===
+(function () {
+    // 1. CSS для вращающейся 3D-монетки и светового блика (Shimmer) по карточкам
+    var st = document.createElement('style');
+    st.textContent = [
+        '@keyframes fbCoinSpin{0%{transform:rotateY(0deg)}100%{transform:rotateY(360deg)}}',
+        '@keyframes fbCoinFlipFast{0%{transform:rotateY(0deg) scale(1)}50%{transform:rotateY(540deg) scale(1.4)}100%{transform:rotateY(1080deg) scale(1)}}',
+        '.fb-header-coin{display:inline-flex;align-items:center;justify-content:center;width:20px;height:20px;border-radius:50%;margin-right:5px;vertical-align:middle;background:radial-gradient(circle at 30% 30%,#FFF3B0,#F0B90B 60%,#B8860B);color:#0B0E11;font-weight:900;font-size:11px;box-shadow:0 0 8px rgba(240,185,11,0.6);animation:fbCoinSpin 4.5s linear infinite;cursor:pointer;user-select:none}',
+        '.fb-header-coin.flipping{animation:fbCoinFlipFast 0.65s ease-out}',
+        '@keyframes fbShimmerSweep{0%{transform:translateX(-140%) skewX(-20deg)}100%{transform:translateX(260%) skewX(-20deg)}}',
+        'body:not([data-fx-off="1"]) #marketList .card{position:relative;overflow:hidden}',
+        'body:not([data-fx-off="1"]) #marketList .card::after{content:"";position:absolute;top:0;left:0;width:45%;height:100%;background:linear-gradient(90deg,transparent,rgba(255,255,255,0.08),transparent);pointer-events:none;animation:fbShimmerSweep 4.8s infinite}',
+        'body[data-fx-off="1"] .fb-header-coin,body[data-fx-off="1"] #fbAmbientCanvas{display:none!important}'
+    ].join('');
+    document.head.appendChild(st);
+
+    // 2. Живая 3D-монетка рядом с балансом в шапке
+    function mountHeaderCoin() {
+        var balEl = document.getElementById('userBalance');
+        if (!balEl || document.getElementById('fbHeaderCoin')) return;
+        var coin = document.createElement('span');
+        coin.id = 'fbHeaderCoin';
+        coin.className = 'fb-header-coin';
+        coin.textContent = '₽';
+        coin.title = 'Нажми для флипа!';
+        coin.onclick = function (e) {
+            e.stopPropagation();
+            coin.classList.remove('flipping');
+            void coin.offsetWidth;
+            coin.classList.add('flipping');
+            try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (err) {}
+            setTimeout(function () { coin.classList.remove('flipping'); }, 680);
+        };
+        balEl.parentElement.insertBefore(coin, balEl);
+    }
+
+    // 3. Всплывающие проценты изменения курса (+2.5% ▲ / -1.2% ▼) над карточками
+    var prevPrices = {};
+    function trackCourseDeltas() {
+        if (document.body.dataset.fxOff === '1') return;
+        document.querySelectorAll('#marketList .card').forEach(function (card, idx) {
+            var txt = card.textContent || '';
+            var nameEl = card.querySelector('b, strong, [style*="font-weight:bold"]');
+            var key = (nameEl ? nameEl.textContent.trim() : '') || ('card_' + idx);
+            var m = txt.match(/(\d+(?:\.\d+)?)\s*(?:SHR|TRS|CR|[A-Z]{2,5})/);
+            if (!m) return;
+            var price = parseFloat(m[1]);
+            if (isNaN(price) || price <= 0) return;
+
+            if (prevPrices[key] !== undefined && Math.abs(price - prevPrices[key]) >= 0.05) {
+                var pct = ((price - prevPrices[key]) / prevPrices[key]) * 100;
+                var up = pct > 0;
+                var badge = document.createElement('div');
+                badge.textContent = (up ? '+' : '') + pct.toFixed(1) + '% ' + (up ? '▲' : '▼');
+                badge.style.cssText = 'position:absolute;right:14px;top:10px;font-weight:900;font-size:13px;pointer-events:none;z-index:20;color:'
+                    + (up ? '#0ECB81' : '#F6465D') + ';text-shadow:0 2px 8px rgba(0,0,0,0.8);transition:transform 1.1s ease-out,opacity 1.1s ease-out';
+                card.appendChild(badge);
+                requestAnimationFrame(function () {
+                    badge.style.transform = 'translateY(-26px) scale(1.15)';
+                    badge.style.opacity = '0';
+                });
+                setTimeout(function () { badge.remove(); }, 1150);
+            }
+            prevPrices[key] = price;
+        });
+    }
+
+    // 4. Мягкие парящие частицы на фоне (Ambient Dust)
+    function initAmbientDust() {
+        if (document.getElementById('fbAmbientCanvas')) return;
+        var cv = document.createElement('canvas');
+        cv.id = 'fbAmbientCanvas';
+        cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0;opacity:0.45';
+        document.body.insertBefore(cv, document.body.firstChild);
+
+        var ctx = cv.getContext('2d');
+        function resize() { cv.width = window.innerWidth; cv.height = window.innerHeight; }
+        resize();
+        window.addEventListener('resize', resize);
+
+        var dots = [];
+        for (var i = 0; i < 26; i++) {
+            dots.push({
+                x: Math.random() * cv.width,
+                y: Math.random() * cv.height,
+                r: 1 + Math.random() * 1.8,
+                vx: (Math.random() - 0.5) * 0.25,
+                vy: -0.15 - Math.random() * 0.3,
+                c: i % 3 === 0 ? '#0ECB81' : '#F0B90B'
+            });
+        }
+
+        function loopDust() {
+            if (!document.hidden && document.body.dataset.fxOff !== '1') {
+                ctx.clearRect(0, 0, cv.width, cv.height);
+                dots.forEach(function (d) {
+                    d.x += d.vx; d.y += d.vy;
+                    if (d.y < -5) { d.y = cv.height + 5; d.x = Math.random() * cv.width; }
+                    if (d.x < -5) d.x = cv.width + 5;
+                    if (d.x > cv.width + 5) d.x = -5;
+                    ctx.beginPath();
+                    ctx.arc(d.x, d.y, d.r, 0, Math.PI * 2);
+                    ctx.fillStyle = d.c;
+                    ctx.fill();
+                });
+            }
+            requestAnimationFrame(loopDust);
+        }
+        requestAnimationFrame(loopDust);
+    }
+
+    setInterval(function () {
+        mountHeaderCoin();
+        trackCourseDeltas();
+    }, 800);
+    document.addEventListener('DOMContentLoaded', initAmbientDust);
+})();
