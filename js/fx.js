@@ -382,3 +382,27 @@
     }, 800);
     document.addEventListener('DOMContentLoaded', initAmbientDust);
 })();
+// === Премиальный стиль: Shimmer-блик на ВСЕХ карточках + Dark Glass для карточки друга и левой шторки ===
+(function () {
+    var st = document.createElement('style');
+    st.textContent = [
+        // 1. Заметный световой блик (Shimmer) по всем карточкам на экране
+        '@keyframes fbCardShimmer{0%{left:-75%}35%,100%{left:135%}}',
+        'body:not([data-fx-off="1"]) .card{position:relative!important;overflow:hidden!important}',
+        'body:not([data-fx-off="1"]) .card::after{content:"";position:absolute;top:0;left:-75%;width:50%;height:100%;background:linear-gradient(115deg,transparent,rgba(255,255,255,0.16),transparent);transform:skewX(-20deg);pointer-events:none;animation:fbCardShimmer 4.2s ease-in-out infinite}',
+
+        // 2. Левая шторка в стиле матового тёмного стекла (Glassmorphism)
+        '#sidebar{background:rgba(16,20,24,0.84)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border-right:1px solid rgba(240,185,11,0.28)!important;box-shadow:8px 0 32px rgba(0,0,0,0.65)!important}',
+        '#sidebar .tab-item{margin:4px 12px!important;border-radius:12px!important;transition:background 0.2s ease}',
+
+        // 3. Нижняя карточка друга (Bottom Sheet) в едином тёмном премиум-стиле вместо сплошного жёлтого
+        '#bottomSheet{background:rgba(18,22,27,0.92)!important;backdrop-filter:blur(18px)!important;-webkit-backdrop-filter:blur(18px)!important;border-top:2px solid rgba(240,185,11,0.55)!important;border-radius:24px 24px 0 0!important;box-shadow:0 -12px 40px rgba(0,0,0,0.75)!important;color:#fff!important}',
+        '#bottomSheet article, #friendCardContainer{background:linear-gradient(145deg,rgba(255,255,255,0.06),rgba(240,185,11,0.08))!important;border:1px solid rgba(240,185,11,0.35)!important;border-radius:18px!important;padding:16px!important;color:#fff!important}',
+        '#bottomSheet h2{color:#F0B90B!important}',
+        '#bottomSheet p, #bottomSheet div{color:#EAECEF!important}',
+        '#bottomSheet input{background:rgba(11,14,17,0.85)!important;color:#fff!important;border:1px solid rgba(240,185,11,0.45)!important}',
+        '#bottomSheet button[onclick*="redeem"]{background:linear-gradient(135deg,#F0B90B,#D9A306)!important;color:#0B0E11!important}',
+        '#bottomSheet button[onclick*="quickDuel"]{border:1px solid rgba(240,185,11,0.55)!important;color:#F0B90B!important;background:rgba(240,185,11,0.08)!important}'
+    ].join('');
+    document.head.appendChild(st);
+})();
