@@ -508,3 +508,50 @@
         runSoloByKey(key, false, usePaid);
     };
 })();
+// === Авторазблокировка Морского боя/5 в ряд и загрузка списка друзей в Игры ===
+(function () {
+    var membersLoadedForRoom = null;
+
+    function syncDuelSelectsAndOptions() {
+        var sel = document.getElementById('gmTypeSel');
+        if (sel) {
+            for (var i = 0; i < sel.options.length; i++) {
+                sel.options[i].disabled = false;
+                sel.options[i].textContent = sel.options[i].textContent.replace(' (скоро)', '');
+            }
+        }
+
+        var oppSel = document.getElementById('gmOppSel');
+        var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+        if (!oppSel || !rid) return;
+
+        var myId = String(getTgUserId());
+        if (typeof roomMembersCache !== 'undefined' && roomMembersCache.length > 1) {
+            var others = roomMembersCache.filter(function (m) { return String(m.telegram_id) !== myId; });
+            if (others.length && oppSel.options.length <= 1 && oppSel.value === '') {
+                oppSel.innerHTML = others.map(function (m) {
+                    return '<option value="' + m.telegram_id + '">' + (m.avatar_url || '🚀') + ' ' + m.nickname + '</option>';
+                }).join('');
+            }
+            return;
+        }
+
+        if (membersLoadedForRoom === rid) return;
+        membersLoadedForRoom = rid;
+
+        fetch(BASE_URL + '/market/users?room_id=' + rid + '&telegramUserId=' + myId)
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (typeof roomMembersCache !== 'undefined') roomMembersCache = d.members || [];
+                var others2 = (d.members || []).filter(function (m) { return String(m.telegram_id) !== myId; });
+                if (others2.length && document.getElementById('gmOppSel')) {
+                    document.getElementById('gmOppSel').innerHTML = others2.map(function (m) {
+                        return '<option value="' + m.telegram_id + '">' + (m.avatar_url || '🚀') + ' ' + m.nickname + '</option>';
+                    }).join('');
+                }
+            })
+            .catch(function () { membersLoadedForRoom = null; });
+    }
+
+    setInterval(syncDuelSelectsAndOptions, 500);
+})();
