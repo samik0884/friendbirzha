@@ -636,3 +636,25 @@
         };
     }
 })();
+// === Автопереход в «🎮 Игры -> Парные» ПОСЛЕ полной загрузки главной страницы ===
+(function () {
+    var qs = window.location.search || '';
+    if (qs.indexOf('tab=games') === -1) return;
+
+    var done = false;
+    var t = setInterval(function () {
+        if (done) return clearInterval(t);
+        var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+        var gamesBtn = document.querySelector('[onclick*="openGamesTab"]');
+        if (rid && gamesBtn && typeof openGamesTab === 'function') {
+            done = true;
+            clearInterval(t);
+            setTimeout(function () {
+                openGamesTab();
+                setTimeout(function () {
+                    if (typeof switchGamesSubTab === 'function') switchGamesSubTab('duel');
+                }, 400);
+            }, 600);
+        }
+    }, 300);
+})();
