@@ -288,13 +288,13 @@ function openBottomSheet(member) {
                        📤 Выставить из сейфа (+${Math.min(10, inV)} шт., бесплатно)
                    </button>`
                 : `<button onclick="issueMyShares('spo', 5)" style="width:100%;padding:12px;border-radius:10px;border:1px solid #0B0E11;background:transparent;color:#0B0E11;font-weight:bold;font-size:14px;cursor:pointer;margin-top:8px">
-                       🏛 Допэмиссия (+5 шт. за ${spo5Cost} TRS • тариф ×3)
+                       🏛 Допэмиссия (+5 шт. за ${spo5Cost} ${currentRoomTicker || 'TRS'} • тариф ×3)
                    </button>`;
 
             cardEl.innerHTML = `
                 <h2 style="margin:0 0 6px 0;color:#0B0E11">${member.avatar_url || '🚀'} ${member.nickname} (Ваш профиль)</h2>
                 <p style="margin:0 0 10px 0;color:#1E2329;font-size:13px;line-height:1.4">
-                    Курс: <b>${member.share_price || '10.0'} TRS</b> • Всего: <b>${totalS} шт.</b><br>
+                    Курс: <b>${member.share_price || '10.0'} ${currentRoomTicker || 'TRS'}</b> • Всего: <b>${totalS} шт.</b><br>
                     В стакане (на продаже): <b>${inM} шт.</b> • В сейфе: <b>${inV} шт.</b>
                 </p>
                 <div style="display:flex;gap:8px;margin-bottom:8px">
@@ -319,7 +319,7 @@ function openBottomSheet(member) {
                 <h2 style="margin:0 0 8px 0;color:#0B0E11">${member.avatar_url || '🚀'} ${member.nickname}</h2>
                 <p style="margin:0 0 14px 0;color:#1E2329;font-size:14px;line-height:1.4">
                     🎁 <b>Обеспечение (за ${wCost} шт.):</b> ${member.wish || 'Не задано'}<br>
-                    💰 <b>Цена 1 акции:</b> ${member.share_price || '10.0'} TRS • <b>В стакане:</b> ${inM} шт. • <b>У вас:</b> ${owned} шт.
+                    💰 <b>Цена 1 акции:</b> ${member.share_price || '10.0'} ${currentRoomTicker || 'TRS'} • <b>В стакане:</b> ${inM} шт. • <b>У вас:</b> ${owned} шт.
                 </p>
                 <div style="display:flex;gap:8px;flex-wrap:wrap">
                     <button onclick="executeTrade('${member.telegram_id}', 'buy')" style="flex:1;padding:12px;border-radius:10px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;font-size:14px;cursor:pointer">

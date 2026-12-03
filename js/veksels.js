@@ -64,7 +64,7 @@ function renderObligationsBoard(data, tgId) {
             let actionHtml = '';
             if (myStake) {
                 const sLabel = myStake.side === 'yes' ? '✅ ДА' : '❌ НЕТ';
-                actionHtml = `<div style="font-size:13px;color:var(--accent-gold);margin-top:6px">Ваша ставка: <b>${myStake.amount} TRS</b> на ${sLabel}</div>`;
+                actionHtml = `<div style="font-size:13px;color:var(--accent-gold);margin-top:6px">Ваша ставка: <b>${myStake.amount} ${currentRoomTicker || 'TRS'}</b> на ${sLabel}</div>`;
             } else {
                 actionHtml = `
                     <div style="display:flex;gap:6px;margin-top:8px">
@@ -84,8 +84,8 @@ function renderObligationsBoard(data, tgId) {
                 <div style="font-weight:bold">🎲 ${b.question}</div>
                 <div style="font-size:12px;color:var(--text-muted);margin-top:2px">Автор: ${b.creator_name} • Комиссия биржи: 10% 🔥</div>
                 <div style="display:flex;justify-content:space-between;margin-top:6px;font-size:13px">
-                    <span style="color:var(--accent-green)">✅ ДА: <b>${b.yes_pool} TRS</b></span>
-                    <span style="color:var(--accent-red)">❌ НЕТ: <b>${b.no_pool} TRS</b></span>
+                    <span style="color:var(--accent-green)">✅ ДА: <b>${b.yes_pool} ${currentRoomTicker || 'TRS'}</b></span>
+                    <span style="color:var(--accent-red)">❌ НЕТ: <b>${b.no_pool} ${currentRoomTicker || 'TRS'}</b></span>
                 </div>
                 ${actionHtml}
                 ${resolveHtml}
@@ -110,7 +110,8 @@ async function createBetAPI() {
 async function placeBetStake(betId, side) {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const amount = Number(document.getElementById(`betStake_${betId}`)?.value || 0);
-    if (amount <= 0) return alert('Укажите ставку в TRS!');
+    if (amount <= 0) return alert(`Укажите ставку в ${currentRoomTicker || 'TRS'}!`);
+
     const res = await apiRequest('/bets/stake', 'POST', {
         bet_id: betId, user_id: getTgUserId(), side, amount
     });
@@ -146,7 +147,7 @@ async function resolveBet(betId, winnerSide) {
 
             if (d.status === 'pending' && isOpponent) {
                 btns = `
-                    <button onclick="actDuel(${d.id}, 'accept')" style="flex:1;padding:10px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">⚔️ Принять (-${d.stake} TRS)</button>
+                    <button onclick="actDuel(${d.id}, 'accept')" style="flex:1;padding:10px;border-radius:8px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">⚔️ Принять (-${d.stake} ${currentRoomTicker || 'TRS'})</button>
                     <button onclick="actDuel(${d.id}, 'decline')" style="padding:10px;border-radius:8px;border:none;background:#F6465D;color:#fff;font-weight:bold;cursor:pointer">✕</button>`;
             } else if (d.status === 'pending' && isChallenger) {
                 btns = `<span style="font-size:12px;color:var(--text-muted)">⏳ Ожидаем подтверждения от ${d.opponent_name}...</span>`;
@@ -159,7 +160,7 @@ async function resolveBet(betId, winnerSide) {
             html += `
             <article class="card board-item" data-kind="duel" style="padding:14px;margin-bottom:10px;border-left:4px solid #F0B90B">
 
-                <div style="font-weight:bold;color:var(--text-primary)">⚔️ ${d.challenger_name} vs ${d.opponent_name} • Банк: <span style="color:#F0B90B">${bank} TRS</span></div>
+                <div style="font-weight:bold;color:var(--text-primary)">⚔️ ${d.challenger_name} vs ${d.opponent_name} • Банк: <span style="color:#F0B90B">${bank} ${currentRoomTicker || 'TRS'}</span></div>
                 <div style="font-size:14px;color:var(--text-muted);margin:6px 0">Условие: «${d.condition}»</div>
                 <div style="display:flex;gap:8px;margin-top:8px">${btns}</div>
             </article>`;
@@ -174,7 +175,7 @@ async function resolveBet(betId, winnerSide) {
             const isCreditor = String(v.creditor_id) === tgId;
             const isDebtor = String(v.debtor_id) === tgId;
             const isGuest = String(v.debtor_id).startsWith('guest_');
-            const amtText = Number(v.amount_trs) > 0 ? ` (${v.amount_trs} TRS)` : '';
+            const amtText = Number(v.amount_trs) > 0 ? ` (${v.amount_trs} ${currentRoomTicker || 'TRS'})` : '';
             let actionHtml = '';
 
             if (v.status === 'pending') {
@@ -244,7 +245,7 @@ async function resolveBet(betId, winnerSide) {
 
                 controlsHtml = `
                     <button onclick="hostEventAction(${ev.id}, 'reveal_pin')" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;border:none;font-weight:bold;${pinBtnStyle}">
-                        🔑 Показать PIN-код ${started ? '(+100 TRS и +2%)' : '(доступно после старта)'}
+                        🔑 Показать PIN-код ${started ? '(+100 ${currentRoomTicker || 'TRS'} и +2%)' : '(доступно после старта)'}
                     </button>
                     ${transferHtml}`;
             } else if (myStatus === 'checked_in') {
@@ -300,7 +301,8 @@ async function createDuelAPI() {
     const stake = Number(document.getElementById('duelStakeInput')?.value || 0);
 
     if (!opponentId || !condition || stake <= 0) {
-        alert('Выберите соперника, введите условие спора и ставку в TRS!');
+        alert(`Выберите соперника, введите условие спора и ставку в ${currentRoomTicker || 'TRS'}!`);
+
         return;
     }
     const res = await apiRequest('/duels/create', 'POST', {
@@ -599,7 +601,8 @@ async function createBetAPI() {
 async function placeBetStake(betId, side) {
     const activeRoomId = currentRoomId || Number(localStorage.getItem('currentRoomId'));
     const amount = Number(document.getElementById(`betStake_${betId}`)?.value || 0);
-    if (amount <= 0) return alert('Укажите ставку в TRS!');
+    if (amount <= 0) return alert(`Укажите ставку в ${currentRoomTicker || 'TRS'}!`);
+
     const res = await apiRequest('/bets/stake', 'POST', {
         bet_id: betId, user_id: getTgUserId(), side, amount
     });
