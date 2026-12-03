@@ -25,13 +25,15 @@ async function loadUserRooms() {
 
             const startTab = urlParams.get('tab');
             if (startTab === 'games') {
-                const qBtn = document.querySelector('.tab-item[data-tab="quiz"]');
-                if (qBtn) qBtn.click();
+                document.querySelectorAll('.tab-item').forEach(t => t.classList.toggle('active', t.dataset.tab === 'quiz'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'quizTab'));
                 if (typeof loadGamesOverview === 'function') loadGamesOverview();
-            } else if (startTab === 'veksels' && typeof openObligationsTab === 'function') {
-                openObligationsTab();
+            } else if (startTab === 'veksels') {
+                document.querySelectorAll('.tab-item').forEach(t => t.classList.toggle('active', t.dataset.tab === 'veksels'));
+                document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'vekselsTab'));
+                if (typeof loadVekselsAndDuels === 'function') loadVekselsAndDuels();
             }
-        }
+
 
 } catch (error) {
         console.error('Ошибка загрузки комнат:', error.message);
