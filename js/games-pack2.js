@@ -793,44 +793,42 @@
         }
     };
 })();
-// === Гибрид: 1. Прямой переход по пушу (tab=games / tab=veksels) + 2. Красные счётчики событий на главной ===
+// === Гибрид: 1. Надёжный переход по пушу + 2. Аккуратный красный счётчик внутри кнопки ===
 (function () {
-    // 1. Прямой переход в целевую вкладку при открытии из пуша бота
-    var search = window.location.search || '';
-    var mTab = search.match(/[?&]tab=([a-zA-Z0-9_]+)/);
+    // 1. Читаем tab из всего href (работает даже после редиректов Telegram/Vercel)
+    var href = window.location.href || '';
+    var mTab = href.match(/[?&#]tab=([a-zA-Z0-9_]+)/);
     var wantTab = mTab ? mTab[1] : '';
 
     if (wantTab === 'games' || wantTab === 'veksels') {
-        var done = false;
-        var tries = 0;
-        var jumpIv = setInterval(function () {
-            tries++;
-            if (done || tries > 45) return clearInterval(jumpIv);
+        var startWait = Date.now();
+        var switchedOnce = false;
 
-            // Ждём, пока app.js закончит загрузку комнаты и нарисует главную страницу
+        var jumpIv = setInterval(function () {
+            if (Date.now() - startWait > 6500) return clearInterval(jumpIv);
             var homeLoaded = document.getElementById('marketList') && currentRoomId;
             if (!homeLoaded) return;
 
             if (wantTab === 'games' && typeof openGamesTab === 'function') {
-                done = true;
-                clearInterval(jumpIv);
-                setTimeout(function () {
+                // Если вкладка игр ещё не открыта (или app.js её перебил на главную) — открываем
+                if (!document.getElementById('gamesSubBody') || !switchedOnce) {
+                    switchedOnce = true;
                     openGamesTab();
                     setTimeout(function () {
                         if (typeof switchGamesSubTab === 'function') switchGamesSubTab('duel');
-                    }, 350);
-                }, 400);
+                    }, 300);
+                }
             } else if (wantTab === 'veksels' && typeof openObligationsTab === 'function') {
-                done = true;
-                clearInterval(jumpIv);
-                setTimeout(function () {
+                var obTab = document.getElementById('vekselsTab');
+                if ((obTab && !obTab.classList.contains('active')) || !switchedOnce) {
+                    switchedOnce = true;
                     openObligationsTab();
-                }, 400);
+                }
             }
-        }, 300);
+        }, 350);
     }
 
-    // 2. Живые красные индикаторы входящих действий на кнопках главной страницы
+    // 2. Красный счётчик внутри угла кнопки (не вылезает за границы)
     function setActionBadge(btn, count) {
         if (!btn) return;
         btn.style.position = 'relative';
@@ -839,7 +837,7 @@
             if (!b) {
                 b = document.createElement('span');
                 b.className = 'fb-action-badge';
-                b.style.cssText = 'position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#F6465D;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(246,70,93,0.75);z-index:10';
+                b.style.cssText = 'position:absolute;top:5px;right:6px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:#F6465D;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 6px rgba(0,0,0,0.6);z-index:10;pointer-events:none';
                 btn.appendChild(b);
             }
             b.textContent = count;
@@ -854,7 +852,6 @@
         var uid = String(getTgUserId() || '');
         if (!rid || !uid || uid.indexOf('guest_') === 0) return;
 
-        // Проверяем входящие вызовы и ходы в играх
         fetch(BASE_URL + '/games/overview?room_id=' + rid + '&telegramUserId=' + uid)
             .then(function (r) { return r.json(); })
             .then(function (d) {
@@ -867,7 +864,6 @@
             })
             .catch(function () {});
 
-        // Проверяем неподписанные векселя и вызовы на дуэли
         fetch(BASE_URL + '/veksels/list?room_id=' + rid + '&telegramUserId=' + uid)
             .then(function (r) { return r.json(); })
             .then(function (d) {
@@ -884,3 +880,4 @@
     setInterval(updateHomeActionBadges, 6000);
     setTimeout(updateHomeActionBadges, 1800);
 })();
+
