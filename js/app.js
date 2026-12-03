@@ -33,7 +33,10 @@ async function loadUserRooms() {
             }
         }
 
-
+} catch (error) {
+        console.error('Ошибка загрузки комнат:', error.message);
+    }
+}
 /** Отрисовка списка комнат в левой шторке */
 function renderRoomList() {
     const container = document.getElementById('roomsListContainer');
