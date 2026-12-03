@@ -9,7 +9,7 @@
     ].join('');
     document.head.appendChild(st);
 
-    // 1. Салют на победы и рекорды
+    // 1. Салют на победы и рекорды (Canvas 60 FPS)
     window.launchFireworks = function () {
         var cv = document.createElement('canvas');
         cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99999';
@@ -33,27 +33,52 @@
         requestAnimationFrame(tick);
     };
 
-    // 2. Пышный фонтан из 22 монеток на покупки и сделки
+    // 2. Богатый фонтан из 32 золотых монет с физикой (Canvas 60 FPS)
     window.launchCoinPop = function () {
-        var icons = ['🪙', '💰', '✨', '🪙'];
-        for (var i = 0; i < 22; i++) {
-            (function (idx) {
-                setTimeout(function () {
-                    var el = document.createElement('div');
-                    el.textContent = icons[idx % icons.length];
-                    var startX = (window.innerWidth * 0.2) + Math.random() * (window.innerWidth * 0.6);
-                    var driftX = (Math.random() - 0.5) * 90;
-                    var riseY = 140 + Math.random() * 110;
-                    el.style.cssText = 'position:fixed;left:' + startX + 'px;top:56%;font-size:26px;pointer-events:none;z-index:99999;transition:transform 1.05s cubic-bezier(0.2,0.8,0.2,1),opacity 1.05s ease-out';
-                    document.body.appendChild(el);
-                    requestAnimationFrame(function () {
-                        el.style.transform = 'translate(' + driftX.toFixed(0) + 'px, -' + riseY.toFixed(0) + 'px) scale(1.35)';
-                        el.style.opacity = '0';
-                    });
-                    setTimeout(function () { el.remove(); }, 1100);
-                }, idx * 35);
-            })(i);
+        var cv = document.createElement('canvas');
+        cv.style.cssText = 'position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:99999';
+        cv.width = window.innerWidth; cv.height = window.innerHeight;
+        document.body.appendChild(cv);
+        var ctx = cv.getContext('2d'), coins = [];
+        for (var i = 0; i < 32; i++) {
+            coins.push({
+                x: cv.width * 0.5 + (Math.random() - 0.5) * 90,
+                y: cv.height * 0.56,
+                vx: (Math.random() - 0.5) * 8,
+                vy: -6 - Math.random() * 7,
+                r: 8 + Math.random() * 5,
+                spin: Math.random() * Math.PI,
+                life: 65 + Math.random() * 20
+            });
         }
+        function tickCoins() {
+            ctx.clearRect(0, 0, cv.width, cv.height);
+            var alive = false;
+            coins.forEach(function (c) {
+                if (c.life <= 0) return;
+                alive = true;
+                c.x += c.vx; c.y += c.vy; c.vy += 0.34; c.spin += 0.18; c.life--;
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, c.life / 70);
+                ctx.translate(c.x, c.y);
+                ctx.scale(Math.max(0.25, Math.abs(Math.cos(c.spin))), 1);
+                ctx.beginPath();
+                ctx.arc(0, 0, c.r, 0, Math.PI * 2);
+                ctx.fillStyle = '#F0B90B';
+                ctx.fill();
+                ctx.lineWidth = 2;
+                ctx.strokeStyle = '#FFF3B0';
+                ctx.stroke();
+                ctx.fillStyle = '#0B0E11';
+                ctx.font = 'bold ' + Math.round(c.r * 1.1) + 'px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('₽', 0, 1);
+                ctx.restore();
+            });
+            if (alive) requestAnimationFrame(tickCoins); else cv.remove();
+        }
+        requestAnimationFrame(tickCoins);
     };
 
     // 3. Тряска экрана + красный импульс
@@ -68,7 +93,7 @@
         requestAnimationFrame(function () { flash.style.opacity = '0'; });
         setTimeout(function () { flash.remove(); }, 500);
     };
-    // 4. Красивые тосты вместо системных alert()
+    // 4. Стильные тосты вместо системных alert()
     window.showFxToast = function (text, kind) {
         var box = document.getElementById('fbToastContainer');
         if (!box) {
@@ -105,60 +130,31 @@
         }
     };
 
-    // 5. Плавный счётчик баланса без зацикливания + аура лидера
+    // 5. Импульс баланса при изменении (без перезаписи цифр) + аура лидера
     var lastBalVal = null;
-    var balTimer = null;
-    var isInternalStep = false;
-
-    function bindBalanceObserver() {
-        var balEl = document.getElementById('userBalance');
-        if (!balEl || balEl.dataset.fxBound) return;
-        balEl.dataset.fxBound = '1';
-
-        var obs = new MutationObserver(function () {
-            if (isInternalStep) return;
-            var m = (balEl.textContent || '').match(/([\d.]+)\s*(\S*)/);
-            if (!m) return;
-            var targetNum = parseFloat(m[1]), unit = m[2] || '';
-            if (isNaN(targetNum)) return;
-
-            if (lastBalVal === null || Math.abs(targetNum - lastBalVal) < 0.01) {
-                lastBalVal = targetNum;
-                return;
-            }
-
-            var startNum = lastBalVal;
-            lastBalVal = targetNum;
-            if (balTimer) clearInterval(balTimer);
-
-            var steps = 12, cur = 0;
-            balEl.style.color = targetNum > startNum ? '#0ECB81' : '#F6465D';
-            balTimer = setInterval(function () {
-                cur++;
-                isInternalStep = true;
-                var val = startNum + (targetNum - startNum) * (cur / steps);
-                balEl.textContent = val.toFixed(2) + (unit ? ' ' + unit : '');
-                isInternalStep = false;
-                if (cur >= steps) {
-                    clearInterval(balTimer);
-                    balTimer = null;
-                    isInternalStep = true;
-                    balEl.textContent = targetNum.toFixed(2) + (unit ? ' ' + unit : '');
-                    balEl.style.color = '';
-                    isInternalStep = false;
-                }
-            }, 30);
-        });
-        obs.observe(balEl, { childList: true, characterData: true, subtree: true });
-    }
-
     setInterval(function () {
-        bindBalanceObserver();
+        var balEl = document.getElementById('userBalance');
+        if (balEl) {
+            var m = (balEl.textContent || '').match(/([\d.]+)/);
+            var num = m ? parseFloat(m[1]) : NaN;
+            if (!isNaN(num)) {
+                if (lastBalVal !== null && Math.abs(num - lastBalVal) >= 0.01) {
+                    balEl.style.transition = 'transform 0.25s ease, color 0.25s ease';
+                    balEl.style.color = num > lastBalVal ? '#0ECB81' : '#F6465D';
+                    balEl.style.transform = 'scale(1.14)';
+                    setTimeout(function () {
+                        balEl.style.color = '';
+                        balEl.style.transform = 'scale(1)';
+                    }, 550);
+                }
+                lastBalVal = num;
+            }
+        }
         document.querySelectorAll('#marketList .card').forEach(function (c, i) {
             if (i === 0) c.classList.add('fb-hot-aura');
             else c.classList.remove('fb-hot-aura');
         });
-    }, 800);
+    }, 600);
 
     // 6. 3D-наклон карточек при касании + монетки при покупке
     document.addEventListener('pointermove', function (e) {
