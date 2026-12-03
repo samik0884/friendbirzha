@@ -245,7 +245,8 @@ async function resolveBet(betId, winnerSide) {
 
                 controlsHtml = `
                     <button onclick="hostEventAction(${ev.id}, 'reveal_pin')" style="width:100%;margin-top:8px;padding:10px;border-radius:8px;border:none;font-weight:bold;${pinBtnStyle}">
-                        🔑 Показать PIN-код ${started ? '(+100 ${currentRoomTicker || 'TRS'} и +2%)' : '(доступно после старта)'}
+                        🔑 Показать PIN-код ${started ? `(+100 ${currentRoomTicker || 'TRS'} и +2%)` : '(доступно после старта)'}
+
                     </button>
                     ${transferHtml}`;
             } else if (myStatus === 'checked_in') {
