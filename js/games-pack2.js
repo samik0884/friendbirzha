@@ -658,3 +658,36 @@
         }
     }, 300);
 })();
+// === Скрываем фейковую карточку КНБ, которую старый games.js рисует для 5 в ряд и Морского боя ===
+(function () {
+    setInterval(function () {
+        var extra = document.getElementById('gpExtraMatches');
+        if (!extra || !extra.children.length) return;
+
+        var extraTexts = Array.from(extra.children).map(function (c) { return c.textContent || ''; }).join(' ');
+        if (extraTexts.indexOf('5 в ряд') === -1 && extraTexts.indexOf('Морской бой') === -1) return;
+
+        document.querySelectorAll('#gamesSubBody .card').forEach(function (card) {
+            if (card.closest('#gpExtraMatches')) return;
+            var txt = card.textContent || '';
+            if (txt.indexOf('✊ КНБ:') !== -1 && (txt.indexOf('(0) vs') !== -1)) {
+                // Проверяем через сервер, есть ли реальный КНБ или это фантом от gomoku/battleship
+                var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+                if (!rid) return;
+                fetch(BASE_URL + '/games/overview?room_id=' + rid + '&telegramUserId=' + getTgUserId())
+                    .then(function (r) { return r.json(); })
+                    .then(function (d) {
+                        var hasRealRps = (d.matches || []).some(function (m) { return m.game_type === 'rps'; });
+                        if (!hasRealRps) {
+                            document.querySelectorAll('#gamesSubBody .card').forEach(function (c2) {
+                                if (!c2.closest('#gpExtraMatches') && (c2.textContent || '').indexOf('✊ КНБ:') !== -1) {
+                                    c2.style.display = 'none';
+                                }
+                            });
+                        }
+                    })
+                    .catch(function () {});
+            }
+        });
+    }, 500);
+})();
