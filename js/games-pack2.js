@@ -793,9 +793,8 @@
         }
     };
 })();
-// === Гибрид: 1. Надёжный переход по пушу + 2. Аккуратный красный счётчик внутри кнопки ===
+// === Гибрид: 1. Надёжный переход по пушу (quizTab / vekselsTab) + 2. Красные счётчики внутри кнопок ===
 (function () {
-    // 1. Читаем tab из всего href (работает даже после редиректов Telegram/Vercel)
     var href = window.location.href || '';
     var mTab = href.match(/[?&#]tab=([a-zA-Z0-9_]+)/);
     var wantTab = mTab ? mTab[1] : '';
@@ -809,14 +808,20 @@
             var homeLoaded = document.getElementById('marketList') && currentRoomId;
             if (!homeLoaded) return;
 
-            if (wantTab === 'games' && typeof openGamesTab === 'function') {
-                // Если вкладка игр ещё не открыта (или app.js её перебил на главную) — открываем
-                if (!document.getElementById('gamesSubBody') || !switchedOnce) {
+            if (wantTab === 'games') {
+                var qTab = document.getElementById('quizTab');
+                var qNav = document.querySelector('.tab-item[data-tab="quiz"]');
+                if ((qTab && !qTab.classList.contains('active')) || !switchedOnce) {
                     switchedOnce = true;
-                    openGamesTab();
+                    if (qNav) qNav.click();
+                    else if (qTab) {
+                        document.querySelectorAll('.tab-content').forEach(function (c) { c.classList.remove('active'); });
+                        qTab.classList.add('active');
+                    }
+                    if (typeof loadGamesOverview === 'function') loadGamesOverview();
                     setTimeout(function () {
                         if (typeof switchGamesSubTab === 'function') switchGamesSubTab('duel');
-                    }, 300);
+                    }, 350);
                 }
             } else if (wantTab === 'veksels' && typeof openObligationsTab === 'function') {
                 var obTab = document.getElementById('vekselsTab');
@@ -859,7 +864,7 @@
                     return (m.status === 'pending' && String(m.p2_id) === uid)
                         || (m.status === 'active' && String(m.turn_id) === uid);
                 }).length;
-                var gamesBtn = document.querySelector('[onclick*="openGamesTab"]');
+                var gamesBtn = document.querySelector('[onclick*="quizTab"], .tab-item[data-tab="quiz"]');
                 setActionBadge(gamesBtn, gameActions);
             })
             .catch(function () {});
@@ -880,4 +885,5 @@
     setInterval(updateHomeActionBadges, 6000);
     setTimeout(updateHomeActionBadges, 1800);
 })();
+
 
