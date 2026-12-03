@@ -763,3 +763,33 @@
         }
     }, 300);
 })();
+// === Исправление отмены вызова создателем ('cancel' -> корректный запрос с возвратом ставки) ===
+(function () {
+    var origAct = window.actGameMatch;
+    window.actGameMatch = function (matchId, action) {
+        if (action === 'cancel') {
+            var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+            return fetch(BASE_URL + '/games/match/action', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    room_id: rid,
+                    match_id: Number(matchId),
+                    user_id: String(getTgUserId()),
+                    action: 'decline'
+                })
+            })
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                alert((d && d.message) || '❌ Вызов отменён, ставка возвращена!');
+                if (typeof loadGamesOverview === 'function') loadGamesOverview();
+            })
+            .catch(function (e) {
+                alert('Ошибка отмены: ' + (e.message || 'попробуйте снова'));
+            });
+        }
+        if (typeof origAct === 'function') {
+            return origAct.apply(this, arguments);
+        }
+    };
+})();
