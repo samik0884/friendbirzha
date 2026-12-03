@@ -238,3 +238,30 @@
 
     setInterval(injectFxToggleBtn, 600);
 })();
+// === Усиленный 3D-наклон и световой блик на карточках при касании (16°) ===
+(function () {
+    function tiltCard(e) {
+        if (document.body.dataset.fxOff === '1') return;
+        var card = e.target.closest('.card');
+        if (!card) return;
+        var rect = card.getBoundingClientRect();
+        var px = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
+        var py = Math.max(0, Math.min(1, (e.clientY - rect.top) / rect.height));
+        var rotY = ((px - 0.5) * 18).toFixed(1);
+        var rotX = ((0.5 - py) * 18).toFixed(1);
+        card.style.transform = 'perspective(500px) rotateX(' + rotX + 'deg) rotateY(' + rotY + 'deg) scale(1.015)';
+        card.style.backgroundImage = 'radial-gradient(circle at ' + (px * 100).toFixed(0) + '% ' + (py * 100).toFixed(0) + '%, rgba(255,255,255,0.14), transparent 65%)';
+    }
+
+    function resetCard(e) {
+        var card = e.target.closest('.card');
+        if (!card) return;
+        card.style.transform = '';
+        card.style.backgroundImage = '';
+    }
+
+    document.addEventListener('pointerdown', tiltCard, { passive: true });
+    document.addEventListener('pointermove', tiltCard, { passive: true });
+    document.addEventListener('pointerup', resetCard, { passive: true });
+    document.addEventListener('pointercancel', resetCard, { passive: true });
+})();
