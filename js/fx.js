@@ -406,3 +406,24 @@
     ].join('');
     document.head.appendChild(st);
 })();
+// === Нативная рекламная плашка AdsGram внизу левой шторки (скрывается для VIP) ===
+(function () {
+    var BANNER_BLOCK_ID = 'task-63368'; // замени на ID нового блока из AdsGram
+
+    function mountSidebarBanner() {
+        var sidebar = document.getElementById('sidebar');
+        if (!sidebar || document.getElementById('fbSidebarAdBox')) return;
+        if (BANNER_BLOCK_ID.indexOf('ВСТАВЬ') !== -1) return;
+
+        // Проверяем, не отключена ли реклама у пользователя (VIP / Супер-админ)
+        if (window.isVipNoAds) return;
+
+        var box = document.createElement('div');
+        box.id = 'fbSidebarAdBox';
+        box.style.cssText = 'margin:10px 14px 14px 14px;padding:8px;border-radius:14px;background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.1);overflow:hidden';
+        box.innerHTML = '<adsgram-task data-block-id="' + BANNER_BLOCK_ID + '" data-debug="false" style="width:100%;display:block;border-radius:10px"></adsgram-task>';
+        sidebar.appendChild(box);
+    }
+
+    setInterval(mountSidebarBanner, 1000);
+})();
