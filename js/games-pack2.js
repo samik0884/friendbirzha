@@ -793,3 +793,94 @@
         }
     };
 })();
+// === Гибрид: 1. Прямой переход по пушу (tab=games / tab=veksels) + 2. Красные счётчики событий на главной ===
+(function () {
+    // 1. Прямой переход в целевую вкладку при открытии из пуша бота
+    var search = window.location.search || '';
+    var mTab = search.match(/[?&]tab=([a-zA-Z0-9_]+)/);
+    var wantTab = mTab ? mTab[1] : '';
+
+    if (wantTab === 'games' || wantTab === 'veksels') {
+        var done = false;
+        var tries = 0;
+        var jumpIv = setInterval(function () {
+            tries++;
+            if (done || tries > 45) return clearInterval(jumpIv);
+
+            // Ждём, пока app.js закончит загрузку комнаты и нарисует главную страницу
+            var homeLoaded = document.getElementById('marketList') && currentRoomId;
+            if (!homeLoaded) return;
+
+            if (wantTab === 'games' && typeof openGamesTab === 'function') {
+                done = true;
+                clearInterval(jumpIv);
+                setTimeout(function () {
+                    openGamesTab();
+                    setTimeout(function () {
+                        if (typeof switchGamesSubTab === 'function') switchGamesSubTab('duel');
+                    }, 350);
+                }, 400);
+            } else if (wantTab === 'veksels' && typeof openObligationsTab === 'function') {
+                done = true;
+                clearInterval(jumpIv);
+                setTimeout(function () {
+                    openObligationsTab();
+                }, 400);
+            }
+        }, 300);
+    }
+
+    // 2. Живые красные индикаторы входящих действий на кнопках главной страницы
+    function setActionBadge(btn, count) {
+        if (!btn) return;
+        btn.style.position = 'relative';
+        var b = btn.querySelector('.fb-action-badge');
+        if (count > 0) {
+            if (!b) {
+                b = document.createElement('span');
+                b.className = 'fb-action-badge';
+                b.style.cssText = 'position:absolute;top:-5px;right:-5px;min-width:19px;height:19px;padding:0 5px;border-radius:10px;background:#F6465D;color:#fff;font-size:11px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 8px rgba(246,70,93,0.75);z-index:10';
+                btn.appendChild(b);
+            }
+            b.textContent = count;
+        } else if (b) {
+            b.remove();
+        }
+    }
+
+    function updateHomeActionBadges() {
+        if (document.hidden) return;
+        var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+        var uid = String(getTgUserId() || '');
+        if (!rid || !uid || uid.indexOf('guest_') === 0) return;
+
+        // Проверяем входящие вызовы и ходы в играх
+        fetch(BASE_URL + '/games/overview?room_id=' + rid + '&telegramUserId=' + uid)
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var gameActions = (d.matches || []).filter(function (m) {
+                    return (m.status === 'pending' && String(m.p2_id) === uid)
+                        || (m.status === 'active' && String(m.turn_id) === uid);
+                }).length;
+                var gamesBtn = document.querySelector('[onclick*="openGamesTab"]');
+                setActionBadge(gamesBtn, gameActions);
+            })
+            .catch(function () {});
+
+        // Проверяем неподписанные векселя и вызовы на дуэли
+        fetch(BASE_URL + '/veksels/list?room_id=' + rid + '&telegramUserId=' + uid)
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var items = d.items || d.veksels || [];
+                var vekActions = items.filter(function (v) {
+                    return v.status === 'pending' && (String(v.debtor_id) === uid || String(v.opponent_id) === uid);
+                }).length;
+                var obBtn = document.querySelector('[onclick*="openObligationsTab"]');
+                setActionBadge(obBtn, vekActions);
+            })
+            .catch(function () {});
+    }
+
+    setInterval(updateHomeActionBadges, 6000);
+    setTimeout(updateHomeActionBadges, 1800);
+})();
