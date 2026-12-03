@@ -733,3 +733,33 @@
         }, 350);
     }, 300);
 })();
+// === Официальный переход по Telegram startapp=games_<roomId> ===
+(function () {
+    var sp = String(window.Telegram?.WebApp?.initDataUnsafe?.start_param || '');
+    if (sp.indexOf('games_') !== 0) return;
+
+    var targetRoom = sp.split('_')[1] || '';
+    var done = false;
+    var iv = setInterval(function () {
+        if (done) return clearInterval(iv);
+        if (typeof openGamesTab !== 'function') return;
+
+        if (targetRoom && targetRoom !== '0' && typeof switchToRoom === 'function' && typeof roomsList !== 'undefined' && roomsList.length > 0) {
+            if (String(currentRoomId) !== String(targetRoom)) {
+                switchToRoom(Number(targetRoom));
+                return;
+            }
+        }
+
+        if (currentRoomId) {
+            done = true;
+            clearInterval(iv);
+            setTimeout(function () {
+                openGamesTab();
+                setTimeout(function () {
+                    if (typeof switchGamesSubTab === 'function') switchGamesSubTab('duel');
+                }, 300);
+            }, 450);
+        }
+    }, 300);
+})();
