@@ -173,3 +173,58 @@
 
     document.addEventListener('DOMContentLoaded', injectSupportUI);
 })();
+// === Приветственное согласие 18+ и 152-ФЗ при первом входе ===
+(function () {
+    function checkFirstVisitConsent() {
+        var uid = String(getTgUserId() || '');
+        if (!uid || uid.indexOf('guest_') === 0) return;
+        if (localStorage.getItem('fb_terms_ok_' + uid) === '1') return;
+
+        fetch(BASE_URL + '/support/prefs?telegramUserId=' + uid)
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                if (d && d.terms_accepted) {
+                    localStorage.setItem('fb_terms_ok_' + uid, '1');
+                    return;
+                }
+                showConsentSheet(uid);
+            })
+            .catch(function () {});
+    }
+
+    function showConsentSheet(uid) {
+        if (document.getElementById('firstConsentOverlay')) return;
+        var ov = document.createElement('div');
+        ov.id = 'firstConsentOverlay';
+        ov.style.cssText = 'position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,0.85);display:flex;align-items:flex-end;justify-content:center;padding:12px';
+
+        var box = document.createElement('div');
+        box.style.cssText = 'max-width:460px;width:100%;background:var(--card-bg,#161A1E);border:1px solid var(--accent-gold,#F0B90B);border-radius:20px;padding:18px;color:var(--text-primary,#fff);box-shadow:0 -8px 30px rgba(0,0,0,0.6)';
+        box.innerHTML = [
+            '<div style="font-weight:bold;font-size:17px;color:var(--accent-gold,#F0B90B);margin-bottom:8px">📜 Добро пожаловать в «Биржу друзей» (18+)</div>',
+            '<div style="font-size:12px;line-height:1.45;color:var(--text-muted);margin-bottom:12px">',
+            '  Нажимая кнопку ниже, вы подтверждаете, что вам исполнилось <b>18 лет</b>, принимаете ',
+            '  <a href="#" onclick="event.preventDefault();openSupportModal(\'rules\');" style="color:#0ECB81;text-decoration:underline">Правила игры и Политику обработки ПДн (152-ФЗ)</a>, ',
+            '  а также соглашаетесь получать игровые уведомления от бота (их можно отключить в меню).',
+            '</div>',
+            '<button id="acceptFirstConsentBtn" style="width:100%;padding:13px;border-radius:12px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;font-size:14px;cursor:pointer">✅ Принимаю (18+) и продолжаю</button>'
+        ].join('');
+
+        ov.appendChild(box);
+        document.body.appendChild(ov);
+
+        document.getElementById('acceptFirstConsentBtn').onclick = function () {
+            localStorage.setItem('fb_terms_ok_' + uid, '1');
+            ov.remove();
+            fetch(BASE_URL + '/support/prefs', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ telegramUserId: uid, notify_enabled: true, terms_accepted: true })
+            }).catch(function () {});
+        };
+    }
+
+    document.addEventListener('DOMContentLoaded', function () {
+        setTimeout(checkFirstVisitConsent, 900);
+    });
+})();
