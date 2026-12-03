@@ -33,7 +33,7 @@ async function loadUserRooms() {
                 document.querySelectorAll('.tab-content').forEach(c => c.classList.toggle('active', c.id === 'vekselsTab'));
                 if (typeof loadVekselsAndDuels === 'function') loadVekselsAndDuels();
             }
-
+        }
 
 } catch (error) {
         console.error('Ошибка загрузки комнат:', error.message);
