@@ -95,7 +95,7 @@
                 '<button onclick="acceptTermsAndPrefs(true)" style="width:100%;margin-top:10px;padding:11px;border-radius:10px;border:none;background:#0ECB81;color:#0B0E11;font-weight:bold;cursor:pointer">' +
                 (supPrefs.terms_accepted ? '✅ Вы приняли правила и соглашение' : '✅ Принимаю правила и соглашение') + '</button>'
             ].join('');
-        }
+        
 
         } else if (curSupTab === 'notify') {
             body.innerHTML = [
