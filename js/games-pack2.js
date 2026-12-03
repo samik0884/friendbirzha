@@ -623,3 +623,16 @@
         }
     }, 250);
 })();
+// === Защита от случайного двойного вызова при клике на «Бросить вызов» ===
+(function () {
+    var lockCreate = false;
+    var origCreate = window.createGameMatch;
+    if (typeof origCreate === 'function') {
+        window.createGameMatch = function () {
+            if (lockCreate) return;
+            lockCreate = true;
+            setTimeout(function () { lockCreate = false; }, 1800);
+            return origCreate.apply(this, arguments);
+        };
+    }
+})();
