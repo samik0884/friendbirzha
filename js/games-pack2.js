@@ -691,3 +691,45 @@
         });
     }, 500);
 })();
+// === Железный переход в «🎮 Игры -> Парные» после полной загрузки главной страницы ===
+(function () {
+    var fullUrl = window.location.href || '';
+    var mRoom = fullUrl.match(/[?&]room_id=(\d+)/);
+    var hasGames = fullUrl.indexOf('tab=games') !== -1 || (window.Telegram?.WebApp?.initDataUnsafe?.start_param || '').indexOf('games') !== -1;
+
+    if (hasGames) {
+        sessionStorage.setItem('fb_goto_games_room', mRoom ? mRoom[1] : 'auto');
+    }
+
+    var targetRoom = sessionStorage.getItem('fb_goto_games_room');
+    if (!targetRoom) return;
+
+    var tries = 0;
+    var navIv = setInterval(function () {
+        tries++;
+        if (tries > 50) {
+            sessionStorage.removeItem('fb_goto_games_room');
+            return clearInterval(navIv);
+        }
+
+        // Ждём, пока главная страница полностью отрисует список участников
+        var marketReady = document.getElementById('marketList') && document.getElementById('marketList').children.length > 0;
+        if (!marketReady || typeof openGamesTab !== 'function') return;
+
+        // Если нужно переключить биржу — переключаем и ждём следующий тик
+        if (targetRoom !== 'auto' && String(currentRoomId) !== String(targetRoom) && typeof switchToRoom === 'function') {
+            switchToRoom(Number(targetRoom));
+            targetRoom = 'auto';
+            sessionStorage.setItem('fb_goto_games_room', 'auto');
+            return;
+        }
+
+        // Главная полностью загружена — переходим в Игры -> Парные и чистим флаг
+        sessionStorage.removeItem('fb_goto_games_room');
+        clearInterval(navIv);
+        openGamesTab();
+        setTimeout(function () {
+            if (typeof switchGamesSubTab === 'function') switchGamesSubTab('duel');
+        }, 350);
+    }, 300);
+})();
