@@ -563,3 +563,33 @@
 
     setInterval(syncDuelSelectsAndOptions, 500);
 })();
+// === Живой автоопрос парных игр каждые 2.5 сек (обновляет доску только при новом ходе) ===
+(function () {
+    var lastMatchesHash = '';
+    var pollBusy = false;
+
+    setInterval(function () {
+        if (document.hidden || pollBusy) return;
+        var sel = document.getElementById('gmTypeSel');
+        var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
+        if (!sel || !rid) return;
+
+        pollBusy = true;
+        fetch(BASE_URL + '/games/overview?room_id=' + rid + '&telegramUserId=' + getTgUserId())
+            .then(function (r) { return r.json(); })
+            .then(function (d) {
+                var list = d.matches || [];
+                var hash = list.map(function (m) {
+                    return m.id + ':' + m.status + ':' + m.turn_id + ':' + m.updated_ts;
+                }).join('|');
+
+                if (lastMatchesHash && hash !== lastMatchesHash) {
+                    if (typeof loadGamesOverview === 'function') loadGamesOverview();
+                    try { window.Telegram?.WebApp?.HapticFeedback?.impactOccurred('light'); } catch (e) {}
+                }
+                lastMatchesHash = hash;
+            })
+            .catch(function () {})
+            .finally(function () { pollBusy = false; });
+    }, 2500);
+})();
