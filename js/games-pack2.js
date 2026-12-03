@@ -291,7 +291,8 @@
 (function () {
     window.shareGameFlex = function (text) {
         var url = window.location.origin;
-        var shareUrl = 'https://t.me' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+        var shareUrl = 'https://' + 't.me/' + 'share/url?url=' + encodeURIComponent(url) + '&text=' + encodeURIComponent(text);
+
         if (window.Telegram && window.Telegram.WebApp && window.Telegram.WebApp.openTelegramLink) {
             window.Telegram.WebApp.openTelegramLink(shareUrl);
         } else {
@@ -508,7 +509,7 @@
         runSoloByKey(key, false, usePaid);
     };
 })();
-// === Авторазблокировка Морского боя/5 в ряд и загрузка списка друзей в Игры ===
+// === Авторазблокировка Морского боя/5 в ряд и загрузка списка друзей (без мигания select) ===
 (function () {
     var membersLoadedForRoom = null;
 
@@ -516,22 +517,27 @@
         var sel = document.getElementById('gmTypeSel');
         if (sel) {
             for (var i = 0; i < sel.options.length; i++) {
-                sel.options[i].disabled = false;
-                sel.options[i].textContent = sel.options[i].textContent.replace(' (скоро)', '');
+                if (sel.options[i].disabled) {
+                    sel.options[i].disabled = false;
+                }
+                if (sel.options[i].textContent.indexOf(' (скоро)') !== -1) {
+                    sel.options[i].textContent = sel.options[i].textContent.replace(' (скоро)', '');
+                }
             }
         }
 
         var oppSel = document.getElementById('gmOppSel');
         var rid = currentRoomId || Number(localStorage.getItem('currentRoomId'));
-        if (!oppSel || !rid) return;
+        if (!oppSel || !rid || oppSel.dataset.synced === String(rid)) return;
 
         var myId = String(getTgUserId());
         if (typeof roomMembersCache !== 'undefined' && roomMembersCache.length > 1) {
             var others = roomMembersCache.filter(function (m) { return String(m.telegram_id) !== myId; });
-            if (others.length && oppSel.options.length <= 1 && oppSel.value === '') {
+            if (others.length) {
                 oppSel.innerHTML = others.map(function (m) {
                     return '<option value="' + m.telegram_id + '">' + (m.avatar_url || '🚀') + ' ' + m.nickname + '</option>';
                 }).join('');
+                oppSel.dataset.synced = String(rid);
             }
             return;
         }
@@ -544,10 +550,12 @@
             .then(function (d) {
                 if (typeof roomMembersCache !== 'undefined') roomMembersCache = d.members || [];
                 var others2 = (d.members || []).filter(function (m) { return String(m.telegram_id) !== myId; });
-                if (others2.length && document.getElementById('gmOppSel')) {
-                    document.getElementById('gmOppSel').innerHTML = others2.map(function (m) {
+                var targetSel = document.getElementById('gmOppSel');
+                if (others2.length && targetSel) {
+                    targetSel.innerHTML = others2.map(function (m) {
                         return '<option value="' + m.telegram_id + '">' + (m.avatar_url || '🚀') + ' ' + m.nickname + '</option>';
                     }).join('');
+                    targetSel.dataset.synced = String(rid);
                 }
             })
             .catch(function () { membersLoadedForRoom = null; });
