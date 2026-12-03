@@ -174,3 +174,67 @@
         if (btn && /Купить\s*\(1\s*шт/i.test(btn.textContent || '')) window.launchCoinPop();
     });
 })();
+// === Переключатель «Магии» (анимаций и эффектов) в левой шторке ===
+(function () {
+    function isFxDisabled() {
+        return localStorage.getItem('fb_fx_off') === '1';
+    }
+
+    ['launchFireworks', 'launchCoinPop', 'launchScreenShake'].forEach(function (fnName) {
+        var orig = window[fnName];
+        if (typeof orig === 'function') {
+            window[fnName] = function () {
+                if (isFxDisabled()) return;
+                return orig.apply(this, arguments);
+            };
+        }
+    });
+
+    function syncFxState() {
+        var off = isFxDisabled();
+        document.body.dataset.fxOff = off ? '1' : '0';
+        var btn = document.getElementById('toggleFxMagicBtn');
+        if (btn) {
+            btn.innerHTML = off ? '<span>🌑</span><span>Эффекты и салют: ВЫКЛ</span>' : '<span>✨</span><span>Эффекты и салют: ВКЛ</span>';
+            btn.style.borderColor = off ? 'rgba(255,255,255,0.15)' : 'rgba(240,185,11,0.45)';
+            btn.style.color = off ? 'var(--text-muted)' : 'var(--accent-gold,#F0B90B)';
+        }
+        if (off) {
+            document.querySelectorAll('.card').forEach(function (c) {
+                c.style.transform = '';
+                c.classList.remove('fb-hot-aura');
+            });
+        }
+    }
+
+    function injectFxToggleBtn() {
+        var sidebar = document.getElementById('sidebar');
+        if (!sidebar || document.getElementById('toggleFxMagicBtn')) return;
+
+        var btn = document.createElement('button');
+        btn.id = 'toggleFxMagicBtn';
+        btn.type = 'button';
+        btn.style.cssText = 'width:calc(100% - 32px);margin:6px 16px 6px 16px;padding:10px 12px;'
+            + 'border-radius:12px;border:1px solid rgba(240,185,11,0.45);'
+            + 'background:rgba(255,255,255,0.05);font-size:12px;font-weight:bold;'
+            + 'cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px';
+
+        btn.onclick = function () {
+            var nextOff = !isFxDisabled();
+            localStorage.setItem('fb_fx_off', nextOff ? '1' : '0');
+            syncFxState();
+            if (!nextOff && window.launchCoinPop) window.launchCoinPop();
+        };
+
+        var supBtn = document.getElementById('openSupportSidebarBtn');
+        if (supBtn) sidebar.insertBefore(btn, supBtn);
+        else sidebar.appendChild(btn);
+        syncFxState();
+    }
+
+    var st = document.createElement('style');
+    st.textContent = 'body[data-fx-off="1"] .card{transform:none!important;animation:none!important;box-shadow:none!important}';
+    document.head.appendChild(st);
+
+    setInterval(injectFxToggleBtn, 600);
+})();
