@@ -593,3 +593,33 @@
             .finally(function () { pollBusy = false; });
     }, 2500);
 })();
+// === Надёжный переход в нужную комнату и в «🎮 Игры -> Парные» по кнопке из уведомления ===
+(function () {
+    var params = new URLSearchParams(window.location.search);
+    var targetRoom = params.get('room_id');
+    var targetTab = params.get('tab');
+    if (targetTab !== 'games' && !targetRoom) return;
+
+    var attempts = 0;
+    var timer = setInterval(function () {
+        attempts++;
+        if (attempts > 40) return clearInterval(timer);
+
+        // 1. Если в ссылке передан room_id и мы сейчас в другой комнате — переключаем комнату
+        if (targetRoom && typeof roomsList !== 'undefined' && roomsList.length > 0) {
+            if (String(currentRoomId) !== String(targetRoom) && typeof switchToRoom === 'function') {
+                switchToRoom(Number(targetRoom));
+                return;
+            }
+        }
+
+        // 2. Как только комната открыта и функция openGamesTab готова — открываем Игры -> Парные
+        if (targetTab === 'games' && currentRoomId && typeof openGamesTab === 'function') {
+            clearInterval(timer);
+            openGamesTab();
+            setTimeout(function () {
+                if (typeof switchGamesSubTab === 'function') switchGamesSubTab('duel');
+            }, 300);
+        }
+    }, 250);
+})();
