@@ -22,11 +22,17 @@ async function loadUserRooms() {
             const savedId = Number(localStorage.getItem('currentRoomId'));
             const found = byInvite || roomsList.find(r => r.id === savedId) || roomsList[0];
             await switchToRoom(found.id);
+
+            const startTab = urlParams.get('tab');
+            if (startTab === 'games') {
+                const qBtn = document.querySelector('.tab-item[data-tab="quiz"]');
+                if (qBtn) qBtn.click();
+                if (typeof loadGamesOverview === 'function') loadGamesOverview();
+            } else if (startTab === 'veksels' && typeof openObligationsTab === 'function') {
+                openObligationsTab();
+            }
         }
-    } catch (error) {
-        console.error('Ошибка загрузки комнат:', error.message);
-    }
-}
+
 
 /** Отрисовка списка комнат в левой шторке */
 function renderRoomList() {
