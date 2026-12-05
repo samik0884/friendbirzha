@@ -12,8 +12,40 @@
 
     function injectSupportUI() {
         var sidebar = document.getElementById('sidebar');
+        if (sidebar && !document.getElementById('installBirzhaShortcutBtn')) {
+            var instBtn = document.createElement('button');
+            instBtn.id = 'installBirzhaShortcutBtn';
+            instBtn.type = 'button';
+            instBtn.innerHTML = '<span>📲</span><span>Вынести иконку на экран</span>';
+            instBtn.style.cssText = 'width:calc(100% - 32px);margin:8px 16px 0 16px;padding:10px 12px;'
+                + 'border-radius:12px;border:1px solid rgba(240,185,11,0.45);'
+                + 'background:rgba(240,185,11,0.12);color:var(--accent-gold,#F0B90B);'
+                + 'font-weight:bold;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px';
+
+            var tg = window.Telegram && window.Telegram.WebApp;
+            if (tg && typeof tg.checkHomeScreenStatus === 'function') {
+                tg.checkHomeScreenStatus(function (status) {
+                    if (status === 'added') {
+                        instBtn.innerHTML = '<span>✅</span><span>Биржа установлена на экран</span>';
+                        instBtn.style.color = 'var(--accent-green,#0ECB81)';
+                        instBtn.style.borderColor = 'rgba(14,203,129,0.45)';
+                    }
+                });
+            }
+            instBtn.onclick = function () {
+                if (typeof closeSidebar === 'function') closeSidebar();
+                if (tg && typeof tg.addToHomeScreen === 'function') {
+                    tg.addToHomeScreen();
+                } else {
+                    alert('📲 Чтобы вынести иконку на рабочий стол, нажми на три точки (⋮) в правом верхнем углу и выбери «Добавить на экран „Домой“».');
+                }
+            };
+            sidebar.appendChild(instBtn);
+        }
+
         if (sidebar && !document.getElementById('openSupportSidebarBtn')) {
             var btn = document.createElement('button');
+
             btn.id = 'openSupportSidebarBtn';
             btn.type = 'button';
             btn.innerHTML = '<span>ℹ️</span><span>Правила, пуши и связь</span>';
